@@ -163,7 +163,7 @@ export default function AdminBanners() {
 
   return (
     <>
-      <Helmet><title>Editorial Banners & Highlights — Tarini Admin</title></Helmet>
+      <Helmet><title>Banners — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}
@@ -203,7 +203,7 @@ export default function AdminBanners() {
                   id="ban-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Tarini Bridal Symphony 2026"
+                  placeholder="e.g. Festive Gold Collection"
                   required
                   className="text-xs h-9 rounded-xl border-[#DED3C4]"
                 />

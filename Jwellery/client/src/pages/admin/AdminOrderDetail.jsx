@@ -71,7 +71,7 @@ export default function AdminOrderDetail() {
   const handleStatusChange = (e) => {
     updateStatusMutation.mutate({
       status: e.target.value,
-      note: 'Status updated by Atelier Executive',
+      note: 'Status updated by Admin',
       trackingNumber: trackingInput.trim() || undefined,
     });
   };
@@ -233,7 +233,7 @@ export default function AdminOrderDetail() {
             </Card>
           </div>
 
-          {/* Right Column: Pricing & Patron Details */}
+          {/* Right Column: Pricing & Customer Details */}
           <div className="space-y-5">
             {/* Valuation Breakdown */}
             <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
@@ -265,7 +265,7 @@ export default function AdminOrderDetail() {
               </CardContent>
             </Card>
 
-            {/* Patron Delivery Address */}
+            {/* Shipping Address */}
             <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
               <CardHeader className="p-0 mb-3 flex flex-row items-center gap-2">
                 <MapPin size={15} className="text-[#8C6D2D]" />

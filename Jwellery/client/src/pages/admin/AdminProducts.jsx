@@ -108,7 +108,7 @@ export default function AdminProducts() {
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-              Catalogue, curate and manage high-jewellery inventory across all ateliers.
+              Manage product listings, pricing, and inventory.
             </p>
           </div>
           <Link to="/admin/products/new">

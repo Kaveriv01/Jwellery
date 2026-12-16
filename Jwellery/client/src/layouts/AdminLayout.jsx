@@ -4,10 +4,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Package, FolderOpen, ShoppingCart,
   Users, Tag, Image, Star, BarChart3, LogOut, Menu, X,
-  ChevronRight, Gem, ExternalLink, PlusCircle, ShieldCheck
+  ChevronRight, Gem, ExternalLink, PlusCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
@@ -35,7 +37,7 @@ export default function AdminLayout() {
 
   const currentPage = navItems.find((item) =>
     item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to)
-  )?.label || 'Administration Suite';
+  )?.label || 'Admin';
 
   return (
     <div className="flex h-[100dvh] bg-[#FBF9F5] overflow-hidden font-sans">
@@ -128,34 +130,37 @@ export default function AdminLayout() {
         {/* Admin info & Actions */}
         <div className="p-4 border-t border-[#C5A059]/20 bg-[#12080A]">
           <div className="flex items-center gap-3 mb-3 p-2 rounded-xl bg-white/5 border border-white/5">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] flex items-center justify-center text-black font-bold text-xs shadow">
-              {user?.name?.[0]?.toUpperCase() || 'A'}
-            </div>
+            <Avatar className="w-9 h-9">
+              <AvatarFallback className="bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] text-black font-bold text-xs">
+                {user?.name?.[0]?.toUpperCase() || 'A'}
+              </AvatarFallback>
+            </Avatar>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="text-white text-xs font-semibold truncate">{user?.name || 'Tarini Admin'}</p>
-                <span className="flex h-1.5 w-1.5 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                </span>
-              </div>
+              <p className="text-white text-xs font-semibold truncate">{user?.name || 'Tarini Admin'}</p>
               <p className="text-white/40 text-[10.5px] truncate">{user?.email || 'admin@tarini.com'}</p>
             </div>
           </div>
 
           <div className="flex gap-2">
-            <Link
-              to="/"
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-[11px] font-medium transition-colors"
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="flex-1 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-[11px] h-8"
             >
-              <ExternalLink size={12} /> Store
-            </Link>
-            <button
+              <Link to="/">
+                <ExternalLink size={12} /> Store
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[11px] font-medium transition-colors"
+              className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-[11px] h-8"
             >
               <LogOut size={12} /> Logout
-            </button>
+            </Button>
           </div>
         </div>
       </aside>
@@ -173,14 +178,9 @@ export default function AdminLayout() {
               <Menu size={20} />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-lg font-serif font-semibold text-gray-900 tracking-wide truncate">
-                  {currentPage}
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  <ShieldCheck size={11} /> Live Backend
-                </span>
-              </div>
+              <h1 className="text-sm sm:text-lg font-serif font-semibold text-gray-900 tracking-wide truncate">
+                {currentPage}
+              </h1>
               <p className="text-[11px] text-[#756A63] hidden sm:block">
                 {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
@@ -188,23 +188,30 @@ export default function AdminLayout() {
           </div>
 
           {/* Quick Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Link
-              to="/admin/products/new"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] hover:text-[#F3E7C4] text-xs font-semibold tracking-wider uppercase transition-all shadow-sm"
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              asChild
+              size="sm"
+              className="bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] hover:text-[#F3E7C4] text-xs font-semibold tracking-wider uppercase"
             >
-              <PlusCircle size={14} />
-              <span className="hidden sm:inline">Add Product</span>
-            </Link>
+              <Link to="/admin/products/new">
+                <PlusCircle size={14} />
+                <span className="hidden sm:inline">Add Product</span>
+              </Link>
+            </Button>
 
-            <Link
-              to="/"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3EDE4] text-[#1F1517] border border-[#DED3C4] text-xs font-medium tracking-wide transition-all shadow-xs"
-              title="Return to Customer Storefront"
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="bg-[#FAF7F2] hover:bg-[#F3EDE4] text-[#1F1517] border-[#DED3C4] text-xs font-medium"
+              title="Return to Storefront"
             >
-              <ExternalLink size={13} className="text-[#C5A059]" />
-              <span className="hidden md:inline">View Store</span>
-            </Link>
+              <Link to="/">
+                <ExternalLink size={13} className="text-[#C5A059]" />
+                <span className="hidden md:inline">View Store</span>
+              </Link>
+            </Button>
           </div>
         </header>
 

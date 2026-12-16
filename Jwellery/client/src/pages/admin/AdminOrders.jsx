@@ -121,7 +121,7 @@ export default function AdminOrders() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-mono font-semibold text-sm text-gray-900">#{o.orderNumber}</p>
-                        <p className="font-medium text-gray-800 text-xs truncate">{o.shippingAddress?.fullName || o.user?.name || 'Guest Patron'}</p>
+                        <p className="font-medium text-gray-800 text-xs truncate">{o.shippingAddress?.fullName || o.user?.name || 'Guest Customer'}</p>
                         <p className="text-[11px] text-[#756A63] truncate">{o.user?.email || o.guestEmail}</p>
                       </div>
                       <div className="text-right shrink-0 space-y-1">
@@ -155,7 +155,7 @@ export default function AdminOrders() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Order ID</TableHead>
-                      <TableHead>Patron / Client</TableHead>
+                      <TableHead>Customer</TableHead>
                       <TableHead>Order Date</TableHead>
                       <TableHead>Valuation</TableHead>
                       <TableHead>Payment</TableHead>
@@ -170,7 +170,7 @@ export default function AdminOrders() {
                           #{o.orderNumber}
                         </TableCell>
                         <TableCell>
-                          <p className="font-medium text-gray-900 text-xs">{o.shippingAddress?.fullName || o.user?.name || 'Guest Patron'}</p>
+                          <p className="font-medium text-gray-900 text-xs">{o.shippingAddress?.fullName || o.user?.name || 'Guest Customer'}</p>
                           <p className="text-[10px] text-[#756A63] font-light">{o.user?.email || o.guestEmail}</p>
                         </TableCell>
                         <TableCell className="text-xs text-[#756A63]">

@@ -104,7 +104,7 @@ export default function CartPage() {
 
               {summary.savings > 0 && (
                 <div className="bg-green-50/50 rounded-[2px] p-3 text-center text-xs text-green-700">
-                  🎉 You're saving <strong>{formatPrice(summary.savings)}</strong> on this order!
+                  You are saving <strong>{formatPrice(summary.savings)}</strong> on this order.
                 </div>
               )}
 

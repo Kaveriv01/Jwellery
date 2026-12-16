@@ -63,17 +63,17 @@ export default function AdminCustomers() {
 
   return (
     <>
-      <Helmet><title>VIP Patron Directory — Tarini Admin</title></Helmet>
+      <Helmet><title>Customers — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-              Patrons & VIP Client Directory
+              Customers
             </h1>
             <Badge variant="gold" className="text-[10px]">
-              {totalCount} Patrons
+              {totalCount} Customers
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
@@ -87,7 +87,7 @@ export default function AdminCustomers() {
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#756A63]" />
             <Input
               type="text"
-              placeholder="Search patrons by name or email..."
+              placeholder="Search customers by name or email..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="pl-9 h-10 bg-gray-50/50 border-[#DED3C4] text-xs rounded-xl focus-visible:ring-[#C5A059]"
@@ -106,7 +106,7 @@ export default function AdminCustomers() {
           ) : customers.length === 0 ? (
             <div className="p-12 sm:p-16 text-center">
               <Users size={40} className="text-[#C5A059]/40 mx-auto mb-3" />
-              <p className="text-gray-900 font-medium text-sm">No registered patrons found</p>
+              <p className="text-gray-900 font-medium text-sm">No customers found</p>
               <p className="text-xs text-[#756A63] mt-1 font-light">Try adjusting your search terms.</p>
             </div>
           ) : (
@@ -161,7 +161,7 @@ export default function AdminCustomers() {
                           size="icon-sm"
                           onClick={() => setDeleteTarget(c)}
                           className="text-gray-400 hover:text-red-600"
-                          title="Delete patron"
+                          title="Delete customer"
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -176,10 +176,10 @@ export default function AdminCustomers() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Patron</TableHead>
+                      <TableHead>Customer</TableHead>
                       <TableHead>Membership Tier</TableHead>
                       <TableHead>Contact Telephony</TableHead>
-                      <TableHead>Patronage Valuation</TableHead>
+                      <TableHead>Total Spent</TableHead>
                       <TableHead>Membership Date</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>

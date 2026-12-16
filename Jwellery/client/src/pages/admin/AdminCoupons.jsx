@@ -126,7 +126,7 @@ export default function AdminCoupons() {
 
   return (
     <>
-      <Helmet><title>Privilege Vouchers & Codes — Tarini Admin</title></Helmet>
+      <Helmet><title>Coupons — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}
@@ -150,7 +150,7 @@ export default function AdminCoupons() {
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs h-fit">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                {editingCoupon ? 'Modify Privilege Voucher' : 'Issue New Voucher'}
+                {editingCoupon ? 'Edit Coupon' : 'Create Coupon'}
               </CardTitle>
               <CardDescription className="text-xs text-[#756A63]">
                 Set concession percentages or flat rate deductions
@@ -293,7 +293,7 @@ export default function AdminCoupons() {
           <Card className="lg:col-span-2 border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs h-fit">
             <CardHeader className="p-4 sm:p-5 pb-3 border-b border-gray-100">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Active Privilege Vouchers
+                Active Coupons
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -440,7 +440,7 @@ export default function AdminCoupons() {
           <DialogHeader>
             <div className="flex items-center gap-2 text-red-400">
               <AlertTriangle size={18} />
-              <DialogTitle>Delete Privilege Voucher</DialogTitle>
+              <DialogTitle>Delete Coupon</DialogTitle>
             </div>
             <DialogDescription className="pt-2 text-xs text-[#D8CCC2]">
               Permanently delete voucher <span className="font-mono font-semibold text-[#F3E7C4]">{deleteTarget?.code}</span>?

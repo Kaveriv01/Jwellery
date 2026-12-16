@@ -133,7 +133,7 @@ export default function AdminReviews() {
                       </Avatar>
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-gray-900 text-xs">{r.user?.name || 'Valued Patron'}</span>
+                          <span className="font-semibold text-gray-900 text-xs">{r.user?.name || 'Customer'}</span>
                           {r.user?.email && <span className="text-[10px] text-[#756A63] font-light">({r.user.email})</span>}
                           <span className="text-[10px] text-gray-300">•</span>
                           <span className="text-xs text-[#8C6D2D] font-medium">
@@ -141,7 +141,7 @@ export default function AdminReviews() {
                           </span>
                           {r.isVerifiedPurchase && (
                             <Badge variant="gold" className="text-[9px] gap-1 px-1.5 py-0">
-                              <ShieldCheck size={10} /> Verified Patron
+                              <ShieldCheck size={10} /> Verified Buyer
                             </Badge>
                           )}
                         </div>

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { analyticsService } from '../../services/otherServices';
 import { formatPrice } from '../../lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -34,14 +34,14 @@ export default function AdminAnalytics() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-                Financial & Market Intelligence
+                Sales Analytics
               </h1>
               <Badge variant="gold" className="text-[10px]">
-                Fiscal 2026
+                Last 12 Months
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-              Deep dive into seasonal gold demand, gross jewellery revenue trajectories, and category acquisitions.
+              Track monthly revenue trends, paid orders, and top-performing jewellery categories.
             </p>
           </div>
         </div>
@@ -51,10 +51,10 @@ export default function AdminAnalytics() {
           <CardHeader className="p-0 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Annual Revenue Expansion Curve
+                Monthly Revenue
               </CardTitle>
               <CardDescription className="text-xs text-[#756A63]">
-                Cumulative gross order valuations across all collections
+                Paid order revenue across all collections
               </CardDescription>
             </div>
             <Badge variant="gold" className="w-fit">
@@ -153,10 +153,10 @@ export default function AdminAnalytics() {
             <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
               <CardHeader className="p-0 mb-4">
                 <CardTitle className="font-serif text-base text-gray-900 font-normal">
-                  Category Volume Distribution (Units Sold)
+                  Units Sold by Category
                 </CardTitle>
                 <CardDescription className="text-xs text-[#756A63]">
-                  Pieces crafted and delivered across each atelier category
+                  Total items sold across each category
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">

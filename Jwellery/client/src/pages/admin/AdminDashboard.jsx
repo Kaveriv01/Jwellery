@@ -3,13 +3,13 @@ import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
-  TrendingUp, ShoppingCart, Package, Users,
+  ShoppingCart, Package, Users,
   AlertTriangle, Star, DollarSign, ArrowUpRight,
-  ExternalLink, Sparkles, Gem, Clock
+  ExternalLink, Clock
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { analyticsService } from '../../services/otherServices';
-import { formatPrice, formatDate, getStatusColor } from '../../lib/utils';
+import { formatPrice } from '../../lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const STAT_CARDS = (stats) => [
   { 
-    title: 'Total Gross Revenue', 
+    title: 'Total Revenue', 
     value: formatPrice(stats?.revenue?.total ?? 0), 
     sub: `${Number(stats?.revenue?.growth ?? 0) >= 0 ? '+' : ''}${stats?.revenue?.growth ?? 0}% this month`, 
     icon: DollarSign, 
@@ -26,23 +26,23 @@ const STAT_CARDS = (stats) => [
     positive: true 
   },
   { 
-    title: 'Customer Orders', 
+    title: 'Total Orders', 
     value: (stats?.orders?.total ?? 0).toLocaleString(), 
-    sub: `${stats?.orders?.today ?? 0} orders today`, 
+    sub: `${stats?.orders?.today ?? 0} today`, 
     icon: ShoppingCart, 
     color: 'bg-blue-50 text-blue-700 border-blue-200/60', 
     positive: true 
   },
   { 
-    title: 'Vault Catalog', 
+    title: 'Total Products', 
     value: (stats?.products?.total ?? 0).toLocaleString(), 
-    sub: `${stats?.products?.lowStock ?? 0} running low in stock`, 
+    sub: `${stats?.products?.lowStock ?? 0} low stock`, 
     icon: Package, 
     color: 'bg-purple-50 text-purple-700 border-purple-200/60', 
     positive: (stats?.products?.lowStock ?? 0) === 0 
   },
   { 
-    title: 'Patrons & VIP Clients', 
+    title: 'Customers', 
     value: (stats?.users?.total ?? 0).toLocaleString(), 
     sub: `${stats?.users?.newThisMonth ?? 0} new this month`, 
     icon: Users, 
@@ -115,12 +115,9 @@ export default function AdminDashboard() {
                 <span className="text-[#C5A059] text-xs font-semibold tracking-widest uppercase">
                   TARINI ADMIN
                 </span>
-                <Badge variant="gold" className="bg-[#C5A059]/20 text-[#F3E7C4] border-[#C5A059]/40">
-                  LIVE VAULT
-                </Badge>
               </div>
-              <h1 className="font-serif text-xl sm:text-3xl text-white font-light tracking-wide">
-                Welcome to the Executive Suite
+              <h1 className="font-serif text-xl sm:text-2xl text-white font-light tracking-wide">
+                Store Overview
               </h1>
               <p className="text-white/60 text-xs sm:text-sm font-light">
                 Monitor luxury jewellery performance, track bespoke orders, and manage inventory seamlessly.
@@ -189,10 +186,10 @@ export default function AdminDashboard() {
             <CardHeader className="p-0 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                  Revenue Trajectory
+                  Revenue Overview
                 </CardTitle>
                 <CardDescription className="text-xs text-[#756A63]">
-                  Gross monthly billing & customer orders
+                  Monthly sales revenue
                 </CardDescription>
               </div>
               <Badge variant="gold" className="w-fit">Last 6 Months</Badge>
@@ -224,10 +221,10 @@ export default function AdminDashboard() {
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs flex flex-col justify-between">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Fulfillment Distribution
+                Order Status
               </CardTitle>
               <CardDescription className="text-xs text-[#756A63]">
-                Current pipeline status across active orders
+                Breakdown of orders by status
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -370,10 +367,10 @@ export default function AdminDashboard() {
             <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                  High Jewellery Stars
+                  Top Selling Products
                 </CardTitle>
                 <CardDescription className="text-xs text-[#756A63]">
-                  Top performing masterworks by patronage
+                  Best-performing jewellery pieces
                 </CardDescription>
               </div>
               <Link to="/admin/products">
@@ -398,7 +395,7 @@ export default function AdminDashboard() {
                         <span>{product.ratings?.toFixed(1) || '4.9'}</span>
                       </div>
                       <span className="text-[10px] text-gray-300">•</span>
-                      <span className="text-[11px] text-gray-500 font-light">{product.soldCount || 24} acquisitions</span>
+                      <span className="text-[11px] text-gray-500 font-light">{product.soldCount ?? 0} sold</span>
                     </div>
                   </div>
                   <div className="text-right">
@@ -421,9 +418,9 @@ export default function AdminDashboard() {
                 <AlertTriangle size={18} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-amber-900">Low Stock Advisory</p>
+                <p className="text-xs font-semibold text-amber-900">Low Stock Items</p>
                 <p className="text-[11px] text-amber-700 font-light">
-                  <strong>{stats?.products?.lowStock ?? 0} items</strong> require restocking to meet seasonal wedding demand.
+                  <strong>{stats?.products?.lowStock ?? 0} items</strong> are running low on stock.
                 </p>
               </div>
             </div>
@@ -440,9 +437,9 @@ export default function AdminDashboard() {
                 <Star size={18} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-blue-900">Patron Feedback Pending</p>
+                <p className="text-xs font-semibold text-blue-900">Pending Reviews</p>
                 <p className="text-[11px] text-blue-700 font-light">
-                  <strong>{stats?.pendingReviews ?? 0} client testimonial{(stats?.pendingReviews ?? 0) === 1 ? '' : 's'}</strong> await executive moderation.
+                  <strong>{stats?.pendingReviews ?? 0} customer review{(stats?.pendingReviews ?? 0) === 1 ? '' : 's'}</strong> waiting for approval.
                 </p>
               </div>
             </div>

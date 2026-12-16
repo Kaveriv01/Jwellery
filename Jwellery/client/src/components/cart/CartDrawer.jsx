@@ -134,7 +134,7 @@ export default function CartDrawer() {
                   )}
                   {summary.amountForFreeShipping === 0 && (
                     <motion.div variants={itemVariant} className="bg-green-50/50 border border-green-100 rounded-sm p-4 text-center mt-6">
-                      <p className="text-xs text-green-600 font-medium tracking-wide">✨ You've unlocked FREE shipping!</p>
+                      <p className="text-xs text-green-700 font-medium tracking-wide">Free shipping unlocked on this order</p>
                     </motion.div>
                   )}
 

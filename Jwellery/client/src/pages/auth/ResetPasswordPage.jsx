@@ -3,17 +3,25 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { Gem, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
-const schema = z.object({
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  confirmPassword: z.string(),
-}).refine((d) => d.password === d.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] });
+const schema = z
+  .object({
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -22,14 +30,21 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const token = searchParams.get('token');
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema) });
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(schema) });
 
   const onSubmit = async (data) => {
-    if (!token) { toast.error('Invalid reset link.'); return; }
+    if (!token) {
+      toast.error('Invalid or missing reset token.');
+      return;
+    }
     try {
       await authService.resetPassword({ token, password: data.password });
       setSuccess(true);
-      setTimeout(() => navigate('/login'), 3000);
+      setTimeout(() => navigate('/login'), 2500);
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -37,50 +52,111 @@ export default function ResetPasswordPage() {
 
   return (
     <>
-      <Helmet><title>Reset Password — Jwellery</title></Helmet>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-3xl shadow-xl p-8 sm:p-10 w-full max-w-md">
-          <div className="flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-700 flex items-center justify-center"><Gem size={15} className="text-white" /></div>
-            <span className="font-serif text-xl text-gray-900">JWELLERY</span>
-          </div>
+      <Helmet>
+        <title>Reset Password — Tarini</title>
+      </Helmet>
 
-          {success ? (
-            <div className="text-center">
-              <CheckCircle size={48} className="text-green-500 mx-auto mb-4" />
-              <h1 className="font-serif text-2xl text-gray-900 mb-2">Password Reset!</h1>
-              <p className="text-[#756A63] text-sm mb-4">Redirecting to login...</p>
-              <Link to="/login" className="text-[#C5A059] text-sm hover:underline">Go to Login →</Link>
-            </div>
-          ) : (
-            <>
-              <h1 className="font-serif text-2xl text-gray-900 mb-2">Set New Password</h1>
-              <p className="text-[#756A63] text-sm mb-6">Create a strong password for your account.</p>
+      <div className="min-h-[100dvh] flex items-center justify-center bg-[#FAF8F5] p-4 sm:p-6">
+        <Card className="w-full max-w-md bg-white border-[#DED3C4] shadow-sm rounded-2xl">
+          <CardHeader className="space-y-3 pb-4">
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#160B0E] flex items-center justify-center">
+                <Gem size={15} className="text-[#C5A059]" />
+              </div>
+              <span className="font-serif text-xl tracking-[0.15em] text-[#160B0E]">TARINI</span>
+            </Link>
+            <CardTitle className="font-serif text-2xl font-normal text-[#160B0E]">
+              {success ? 'Password updated' : 'Set a new password'}
+            </CardTitle>
+            <CardDescription className="text-xs sm:text-sm text-[#756A63]">
+              {success
+                ? 'Your password has been updated. Redirecting you to sign in.'
+                : 'Choose a new password with at least 6 characters.'}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            {success ? (
+              <div className="flex flex-col items-start gap-3">
+                <CheckCircle size={32} className="text-emerald-600" />
+                <Link
+                  to="/login"
+                  className="text-sm text-[#8C6D2D] hover:text-[#160B0E] font-medium hover:underline"
+                >
+                  Go to sign in
+                </Link>
+              </div>
+            ) : (
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div>
-                  <label className="block text-[12px] font-bold text-[#1F1517] uppercase tracking-wide mb-1.5" style={{ fontFamily: "'Nunito Sans', sans-serif" }}>New Password</label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="reset-password" className="text-xs font-medium text-[#1F1517]">
+                    New password
+                  </Label>
                   <div className="relative">
-                    <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#756A63]" />
-                    <input {...register('password')} type={showPw ? 'text' : 'password'} placeholder="Min. 6 characters" className={`input-gold !pl-10 !pr-10 ${errors.password ? 'border-red-400' : ''}`} />
-                    <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#756A63]">{showPw ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                    <Lock
+                      size={15}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#756A63]"
+                    />
+                    <Input
+                      {...register('password')}
+                      id="reset-password"
+                      type={showPw ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Minimum 6 characters"
+                      className={`h-11 pl-9 pr-10 bg-white border-[#DED3C4] focus-visible:ring-[#C5A059] ${
+                        errors.password ? 'border-red-400 focus-visible:ring-red-400' : ''
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw(!showPw)}
+                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#756A63] hover:text-[#160B0E]"
+                    >
+                      {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
                   </div>
-                  {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
+                  {errors.password && (
+                    <p className="text-red-500 text-xs">{errors.password.message}</p>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[12px] font-bold text-[#1F1517] uppercase tracking-wide mb-1.5" style={{ fontFamily: "'Nunito Sans', sans-serif" }}>Confirm Password</label>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reset-confirm" className="text-xs font-medium text-[#1F1517]">
+                    Confirm password
+                  </Label>
                   <div className="relative">
-                    <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#756A63]" />
-                    <input {...register('confirmPassword')} type="password" placeholder="Re-enter password" className={`input-gold !pl-10 ${errors.confirmPassword ? 'border-red-400' : ''}`} />
+                    <Lock
+                      size={15}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#756A63]"
+                    />
+                    <Input
+                      {...register('confirmPassword')}
+                      id="reset-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Re-enter password"
+                      className={`h-11 pl-9 bg-white border-[#DED3C4] focus-visible:ring-[#C5A059] ${
+                        errors.confirmPassword ? 'border-red-400 focus-visible:ring-red-400' : ''
+                      }`}
+                    />
                   </div>
-                  {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword.message}</p>}
+                  {errors.confirmPassword && (
+                    <p className="text-red-500 text-xs">{errors.confirmPassword.message}</p>
+                  )}
                 </div>
-                <motion.button type="submit" disabled={isSubmitting} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="btn-gold w-full rounded-xl py-3.5 text-sm disabled:opacity-60">
-                  {isSubmitting ? 'Resetting...' : 'Reset Password'}
-                </motion.button>
+
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full h-11 bg-[#160B0E] hover:bg-[#2B151B] text-[#F3E7C4]"
+                >
+                  {isSubmitting ? 'Updating...' : 'Update password'}
+                </Button>
               </form>
-            </>
-          )}
-        </motion.div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </>
   );

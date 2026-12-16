@@ -175,7 +175,7 @@ export default function AdminAddProduct() {
                 General Nomenclature
               </CardTitle>
               <CardDescription className="text-xs text-[#756A63]">
-                Piece designation, SKU, and atelier description
+                Product name, SKU, and description
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0 space-y-4">
@@ -221,7 +221,7 @@ export default function AdminAddProduct() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="description" className="text-xs font-semibold text-gray-800">
-                  Full Atelier Description *
+                  Description *
                 </Label>
                 <textarea
                   id="description"
@@ -478,7 +478,7 @@ export default function AdminAddProduct() {
 
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" {...register('isBestSeller')} className="accent-[#C5A059] w-4 h-4" />
-                <span className="font-medium text-gray-800">Atelier Best Seller</span>
+                <span className="font-medium text-gray-800">Best Seller</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
