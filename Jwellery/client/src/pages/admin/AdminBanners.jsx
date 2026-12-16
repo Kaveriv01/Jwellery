@@ -200,8 +200,9 @@ export default function AdminBanners() {
                     className="w-full h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
                   >
                     <option value="hero">Hero Showcase</option>
-                    <option value="promo">Promotional Banner</option>
-                    <option value="editorial">Editorial Spotlight</option>
+                    <option value="offer">Promotional Offer</option>
+                    <option value="category">Category Spotlight</option>
+                    <option value="popup">Popup Showcase</option>
                   </select>
                 </div>
 

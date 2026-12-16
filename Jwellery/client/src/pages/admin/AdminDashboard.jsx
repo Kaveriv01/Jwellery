@@ -19,32 +19,32 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 const STAT_CARDS = (stats) => [
   { 
     title: 'Total Gross Revenue', 
-    value: formatPrice(stats?.revenue?.total || 4250000), 
-    sub: `+${stats?.revenue?.growth || 18.4}% this month`, 
+    value: formatPrice(stats?.revenue?.total ?? 0), 
+    sub: `${Number(stats?.revenue?.growth ?? 0) >= 0 ? '+' : ''}${stats?.revenue?.growth ?? 0}% this month`, 
     icon: DollarSign, 
     color: 'bg-amber-50 text-[#8C6D2D] border-amber-200/60', 
     positive: true 
   },
   { 
     title: 'Customer Orders', 
-    value: stats?.orders?.total?.toLocaleString() || '148', 
-    sub: `${stats?.orders?.today || 6} orders today`, 
+    value: (stats?.orders?.total ?? 0).toLocaleString(), 
+    sub: `${stats?.orders?.today ?? 0} orders today`, 
     icon: ShoppingCart, 
     color: 'bg-blue-50 text-blue-700 border-blue-200/60', 
     positive: true 
   },
   { 
     title: 'Vault Catalog', 
-    value: stats?.products?.total?.toLocaleString() || '36', 
-    sub: `${stats?.products?.lowStock || 3} running low in stock`, 
+    value: (stats?.products?.total ?? 0).toLocaleString(), 
+    sub: `${stats?.products?.lowStock ?? 0} running low in stock`, 
     icon: Package, 
     color: 'bg-purple-50 text-purple-700 border-purple-200/60', 
-    positive: false 
+    positive: (stats?.products?.lowStock ?? 0) === 0 
   },
   { 
     title: 'Patrons & VIP Clients', 
-    value: stats?.users?.total?.toLocaleString() || '84', 
-    sub: `${stats?.users?.newThisMonth || 12} new this month`, 
+    value: (stats?.users?.total ?? 0).toLocaleString(), 
+    sub: `${stats?.users?.newThisMonth ?? 0} new this month`, 
     icon: Users, 
     color: 'bg-emerald-50 text-emerald-700 border-emerald-200/60', 
     positive: true 
@@ -116,7 +116,7 @@ export default function AdminDashboard() {
                   TARINI ATELIER
                 </span>
                 <Badge variant="gold" className="bg-[#C5A059]/20 text-[#F3E7C4] border-[#C5A059]/40">
-                  LIVE DEMO
+                  LIVE VAULT
                 </Badge>
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl text-white font-light tracking-wide">
@@ -231,36 +231,46 @@ export default function AdminDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <ResponsiveContainer width="100%" height={170}>
-                <PieChart>
-                  <Pie 
-                    data={orderStatusData?.stats || []} 
-                    dataKey="count" 
-                    nameKey="_id" 
-                    cx="50%" 
-                    cy="50%" 
-                    innerRadius={50} 
-                    outerRadius={75} 
-                    paddingAngle={3}
-                  >
-                    {(orderStatusData?.stats || []).map((_, index) => (
-                      <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+              {(orderStatusData?.stats || []).length === 0 ? (
+                <div className="h-[200px] flex flex-col items-center justify-center text-center text-[#756A63]">
+                  <Clock size={28} className="text-[#C5A059]/50 mb-2" />
+                  <p className="text-xs font-medium text-gray-800">No orders in pipeline yet</p>
+                  <p className="text-[11px] font-light mt-0.5">Order status breakdown will appear once orders are placed.</p>
+                </div>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height={170}>
+                    <PieChart>
+                      <Pie 
+                        data={orderStatusData?.stats || []} 
+                        dataKey="count" 
+                        nameKey="_id" 
+                        cx="50%" 
+                        cy="50%" 
+                        innerRadius={50} 
+                        outerRadius={75} 
+                        paddingAngle={3}
+                      >
+                        {(orderStatusData?.stats || []).map((_, index) => (
+                          <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v, n) => [v, n]} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="space-y-1.5 mt-2">
+                    {(orderStatusData?.stats || []).map((item, i) => (
+                      <div key={item._id} className="flex items-center justify-between text-xs py-0.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                          <span className="capitalize text-gray-700 font-medium">{item._id}</span>
+                        </div>
+                        <span className="font-semibold text-gray-900">{item.count}</span>
+                      </div>
                     ))}
-                  </Pie>
-                  <Tooltip formatter={(v, n) => [v, n]} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="space-y-1.5 mt-2">
-                {(orderStatusData?.stats || []).map((item, i) => (
-                  <div key={item._id} className="flex items-center justify-between text-xs py-0.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                      <span className="capitalize text-gray-700 font-medium">{item._id}</span>
-                    </div>
-                    <span className="font-semibold text-gray-900">{item.count}</span>
                   </div>
-                ))}
-              </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -285,41 +295,49 @@ export default function AdminDashboard() {
               </Link>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(recentOrdersData?.orders || []).map((order) => (
-                    <TableRow key={order._id}>
-                      <TableCell className="font-semibold text-gray-800">
-                        <Link to={`/admin/orders/${order._id}`} className="hover:text-[#C5A059] transition-colors">
-                          #{order.orderNumber}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-medium text-gray-900 truncate max-w-[140px]">
-                          {order.user?.name || 'VIP Client'}
-                        </p>
-                        <p className="text-[10px] text-[#756A63] truncate max-w-[140px]">
-                          {order.user?.email}
-                        </p>
-                      </TableCell>
-                      <TableCell className="font-semibold text-gray-900">
-                        {formatPrice(order.totalPrice || order.finalAmount)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {getOrderStatusBadge(order.status)}
-                      </TableCell>
+              {(recentOrdersData?.orders || []).length === 0 ? (
+                <div className="py-12 text-center text-[#756A63]">
+                  <ShoppingCart size={28} className="text-[#C5A059]/50 mx-auto mb-2" />
+                  <p className="text-xs font-medium text-gray-800">No orders placed yet</p>
+                  <p className="text-[11px] font-light mt-0.5">New storefront orders will appear here in real time.</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead className="text-right">Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(recentOrdersData?.orders || []).map((order) => (
+                      <TableRow key={order._id}>
+                        <TableCell className="font-semibold text-gray-800">
+                          <Link to={`/admin/orders/${order._id}`} className="hover:text-[#C5A059] transition-colors">
+                            #{order.orderNumber}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-medium text-gray-900 truncate max-w-[140px]">
+                            {order.user?.name || 'VIP Client'}
+                          </p>
+                          <p className="text-[10px] text-[#756A63] truncate max-w-[140px]">
+                            {order.user?.email}
+                          </p>
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-900">
+                          {formatPrice(order.totalPrice || order.finalAmount)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {getOrderStatusBadge(order.status)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
 
@@ -380,7 +398,7 @@ export default function AdminDashboard() {
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-amber-900">Low Stock Advisory</p>
               <p className="text-[11px] text-amber-700 font-light">
-                <strong>{stats?.products?.lowStock || 3} items</strong> require restocking to meet seasonal wedding demand.
+                <strong>{stats?.products?.lowStock ?? 0} items</strong> require restocking to meet seasonal wedding demand.
               </p>
             </div>
             <Link to="/admin/products">
@@ -397,7 +415,7 @@ export default function AdminDashboard() {
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-blue-900">Patron Feedback Pending</p>
               <p className="text-[11px] text-blue-700 font-light">
-                <strong>{stats?.pendingReviews || 1} client testimonial</strong> awaits executive moderation.
+                <strong>{stats?.pendingReviews ?? 0} client testimonial{(stats?.pendingReviews ?? 0) === 1 ? '' : 's'}</strong> await executive moderation.
               </p>
             </div>
             <Link to="/admin/reviews">

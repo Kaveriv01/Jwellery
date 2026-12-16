@@ -1,17 +1,34 @@
+const mongoose = require('mongoose');
 const slugify = require('slugify');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
-const { deleteCloudinaryImage } = require('../middleware/upload');
+const Cart = require('../models/Cart');
+const Wishlist = require('../models/Wishlist');
+const { deleteCloudinaryImage, formatUploadedFile } = require('../middleware/upload');
+
+const toBoolean = (val) => val === true || val === 'true';
 
 /**
  * Build query filters from request query params.
  * Supports: category, material, stone, gender, occasion, price range,
- *           featured/trending/bestseller flags, and full-text search.
+ *           featured/trending/bestseller flags, and search.
  */
-const buildProductQuery = (query) => {
-  const filter = { isActive: true };
+const buildProductQuery = async (query, { includeInactive = false } = {}) => {
+  const filter = {};
+  if (!includeInactive) {
+    filter.isActive = true;
+  } else if (query.isActive !== undefined && query.isActive !== '') {
+    filter.isActive = toBoolean(query.isActive);
+  }
 
-  if (query.category) filter.category = query.category;
+  if (query.category) {
+    if (mongoose.Types.ObjectId.isValid(query.category)) {
+      filter.category = query.category;
+    } else {
+      const cat = await Category.findOne({ slug: query.category.toLowerCase() }).select('_id').lean();
+      filter.category = cat ? cat._id : new mongoose.Types.ObjectId();
+    }
+  }
   if (query.material) filter.material = query.material;
   if (query.stone) filter.stone = query.stone;
   if (query.gender) filter.gender = query.gender;
@@ -31,9 +48,17 @@ const buildProductQuery = (query) => {
   // Availability
   if (query.inStock === 'true') filter.stock = { $gt: 0 };
 
-  // Full-text search
-  if (query.search) {
-    filter.$text = { $search: query.search };
+  // Search (partial regex match for SKU/name/stone/description)
+  if (query.search && query.search.trim()) {
+    const escaped = query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, 'i');
+    filter.$or = [
+      { name: regex },
+      { sku: regex },
+      { stone: regex },
+      { material: regex },
+      { description: regex },
+    ];
   }
 
   return filter;
@@ -62,7 +87,7 @@ exports.getProducts = async (req, res, next) => {
     const limit = parseInt(req.query.limit) || 12;
     const skip = (page - 1) * limit;
 
-    const filter = buildProductQuery(req.query);
+    const filter = await buildProductQuery(req.query, { includeInactive: false });
     const sort = buildSortQuery(req.query.sortBy);
 
     const [products, total] = await Promise.all([
@@ -76,7 +101,43 @@ exports.getProducts = async (req, res, next) => {
       Product.countDocuments(filter),
     ]);
 
-    console.log(`[getProducts] Filter:`, filter, `Found:`, total);
+    res.status(200).json({
+      success: true,
+      products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+        hasNextPage: page < Math.ceil(total / limit),
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ── Get All Products for Admin (includes inactive/archived) ────────────────────
+exports.getAdminProducts = async (req, res, next) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const filter = await buildProductQuery(req.query, { includeInactive: true });
+    const sort = buildSortQuery(req.query.sortBy);
+
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate('category', 'name slug')
+        .select('-__v')
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Product.countDocuments(filter),
+    ]);
 
     res.status(200).json({
       success: true,
@@ -85,7 +146,7 @@ exports.getProducts = async (req, res, next) => {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil(total / limit) || 1,
         hasNextPage: page < Math.ceil(total / limit),
         hasPrevPage: page > 1,
       },
@@ -119,14 +180,16 @@ exports.getProductBySlug = async (req, res, next) => {
     }
 
     // Fetch related products (same category, excluding current)
-    let relatedProducts = await Product.find({
-      category: product.category._id,
-      _id: { $ne: product._id },
-      isActive: true,
-    })
-      .select('name slug images price discountPrice ratings numReviews')
-      .limit(8)
-      .lean();
+    let relatedProducts = product.category?._id
+      ? await Product.find({
+          category: product.category._id,
+          _id: { $ne: product._id },
+          isActive: true,
+        })
+          .select('name slug images price discountPrice ratings numReviews')
+          .limit(8)
+          .lean()
+      : [];
 
     // If less than 8 related products in the same category, pad with other products
     if (relatedProducts.length < 8) {
@@ -172,7 +235,12 @@ exports.createProduct = async (req, res, next) => {
       category, subcategory, stock, sku, material, purity, weight,
       stone, gender, occasion, tags, isFeatured, isTrending,
       isBestSeller, isNewArrival, variants, metaTitle, metaDescription,
+      imageUrl,
     } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Product name is required.' });
+    }
 
     // Generate slug
     const slug = slugify(name, { lower: true, strict: true });
@@ -183,15 +251,27 @@ exports.createProduct = async (req, res, next) => {
       ? `${slug}-${Date.now().toString().slice(-4)}`
       : slug;
 
-    // Process uploaded images from Cloudinary
-    const images = req.files
-      ? req.files.map((file, idx) => ({
-          public_id: file.filename,
-          url: file.path,
-          alt: name,
-          isDefault: idx === 0,
-        }))
+    // Process uploaded images (Cloudinary or local disk) + optional direct imageUrl
+    const images = req.files && req.files.length > 0
+      ? req.files.map((file, idx) => {
+          const formatted = formatUploadedFile(file, 'products');
+          return {
+            public_id: formatted.public_id,
+            url: formatted.url,
+            alt: name,
+            isDefault: idx === 0,
+          };
+        })
       : [];
+
+    if (imageUrl && typeof imageUrl === 'string' && imageUrl.trim()) {
+      images.push({
+        public_id: `external_${Date.now()}`,
+        url: imageUrl.trim(),
+        alt: name,
+        isDefault: images.length === 0,
+      });
+    }
 
     // Parse variants if sent as JSON string
     let parsedVariants = [];
@@ -205,33 +285,40 @@ exports.createProduct = async (req, res, next) => {
       parsedTags = typeof tags === 'string' ? JSON.parse(tags) : tags;
     }
 
+    const parsedDiscount =
+      discountPrice !== undefined && discountPrice !== '' && discountPrice !== null && Number(discountPrice) > 0
+        ? Number(discountPrice)
+        : undefined;
+
     const product = await Product.create({
-      name,
+      name: name.trim(),
       slug: finalSlug,
       description,
-      shortDescription,
+      shortDescription: shortDescription || undefined,
       price: Number(price),
-      discountPrice: discountPrice ? Number(discountPrice) : undefined,
+      discountPrice: parsedDiscount,
       category,
       subcategory: subcategory || undefined,
       stock: Number(stock),
-      sku,
-      material,
-      purity,
-      weight: weight ? Number(weight) : undefined,
-      stone,
-      gender,
-      occasion,
+      sku: sku ? sku.trim() : undefined,
+      material: material || 'Gold',
+      purity: purity || undefined,
+      weight: weight !== undefined && weight !== '' && weight !== null ? Number(weight) : undefined,
+      stone: stone || undefined,
+      gender: gender || 'Women',
+      occasion: occasion || undefined,
       tags: parsedTags,
-      isFeatured: isFeatured === 'true' || isFeatured === true,
-      isTrending: isTrending === 'true' || isTrending === true,
-      isBestSeller: isBestSeller === 'true' || isBestSeller === true,
-      isNewArrival: isNewArrival === 'true' || isNewArrival === true,
+      isFeatured: toBoolean(isFeatured),
+      isTrending: toBoolean(isTrending),
+      isBestSeller: toBoolean(isBestSeller),
+      isNewArrival: toBoolean(isNewArrival),
       variants: parsedVariants,
       images,
       metaTitle,
       metaDescription,
     });
+
+    await product.populate('category', 'name slug');
 
     res.status(201).json({ success: true, message: 'Product created successfully.', product });
   } catch (error) {
@@ -250,23 +337,74 @@ exports.updateProduct = async (req, res, next) => {
 
     // Handle new image uploads
     if (req.files && req.files.length > 0) {
-      const newImages = req.files.map((file, idx) => ({
-        public_id: file.filename,
-        url: file.path,
-        alt: req.body.name || product.name,
-        isDefault: product.images.length === 0 && idx === 0,
-      }));
+      const newImages = req.files.map((file, idx) => {
+        const formatted = formatUploadedFile(file, 'products');
+        return {
+          public_id: formatted.public_id,
+          url: formatted.url,
+          alt: req.body.name || product.name,
+          isDefault: product.images.length === 0 && idx === 0,
+        };
+      });
       product.images.push(...newImages);
+    }
+
+    // Handle optional direct imageUrl update
+    if (req.body.imageUrl && typeof req.body.imageUrl === 'string' && req.body.imageUrl.trim()) {
+      const trimmedUrl = req.body.imageUrl.trim();
+      const alreadyPrimary = product.images[0]?.url === trimmedUrl;
+      if (!alreadyPrimary) {
+        if (product.images.length > 0) {
+          product.images[0] = {
+            public_id: `external_${Date.now()}`,
+            url: trimmedUrl,
+            alt: req.body.name || product.name,
+            isDefault: true,
+          };
+        } else {
+          product.images.push({
+            public_id: `external_${Date.now()}`,
+            url: trimmedUrl,
+            alt: req.body.name || product.name,
+            isDefault: true,
+          });
+        }
+      }
     }
 
     // Parse and update fields
     const updates = { ...req.body };
+    delete updates.imageUrl;
+
     if (updates.tags && typeof updates.tags === 'string') {
       updates.tags = JSON.parse(updates.tags);
     }
     if (updates.variants && typeof updates.variants === 'string') {
       updates.variants = JSON.parse(updates.variants);
     }
+
+    if (updates.price !== undefined && updates.price !== '') updates.price = Number(updates.price);
+    if (updates.stock !== undefined && updates.stock !== '') updates.stock = Number(updates.stock);
+    if (updates.weight !== undefined) {
+      updates.weight = updates.weight === '' || updates.weight === null ? undefined : Number(updates.weight);
+    }
+    if (updates.discountPrice !== undefined) {
+      if (updates.discountPrice === '' || updates.discountPrice === null || Number(updates.discountPrice) <= 0) {
+        product.discountPrice = undefined;
+        product.discountPercent = 0;
+        delete updates.discountPrice;
+      } else {
+        updates.discountPrice = Number(updates.discountPrice);
+      }
+    }
+
+    ['isFeatured', 'isTrending', 'isBestSeller', 'isNewArrival', 'isActive'].forEach((flag) => {
+      if (updates[flag] !== undefined) {
+        updates[flag] = toBoolean(updates[flag]);
+      }
+    });
+
+    if (updates.occasion === '') updates.occasion = undefined;
 
     // Regenerate slug if name changes
     if (updates.name && updates.name !== product.name) {
@@ -277,6 +415,7 @@ exports.updateProduct = async (req, res, next) => {
 
     Object.assign(product, updates);
     await product.save();
+    await product.populate('category', 'name slug');
 
     res.status(200).json({ success: true, message: 'Product updated successfully.', product });
   } catch (error) {
@@ -323,12 +462,17 @@ exports.deleteProduct = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Product not found.' });
     }
 
-    // Delete all Cloudinary images
+    // Delete all Cloudinary/local images
     for (const image of product.images) {
       await deleteCloudinaryImage(image.public_id);
     }
 
-    await product.deleteOne();
+    // Clean up any Cart and Wishlist references to this product
+    await Promise.all([
+      Cart.updateMany({}, { $pull: { items: { product: product._id } } }),
+      Wishlist.updateMany({}, { $pull: { items: { product: product._id } } }),
+      product.deleteOne(),
+    ]);
 
     res.status(200).json({ success: true, message: 'Product deleted successfully.' });
   } catch (error) {

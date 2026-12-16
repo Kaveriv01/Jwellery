@@ -2,55 +2,93 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, Tag, Eye, Filter, ArrowUpDown } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Tag, Eye, AlertTriangle } from 'lucide-react';
 import { productService } from '../../services/productService';
-import { formatPrice } from '../../lib/utils';
+import { categoryService } from '../../services/otherServices';
+import { formatPrice, getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function AdminProducts() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const limit = 10;
 
+  const { data: catData } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => categoryService.getAll().then((r) => r.data),
+    staleTime: 5 * 60_000,
+  });
+
+  const categories = catData?.categories || [];
+
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-products', page, search, selectedCategory],
-    queryFn: () => productService.getProducts({ page, limit, search, category: selectedCategory }).then((r) => r.data),
+    queryKey: ['admin-products', page, search, selectedCategory, statusFilter],
+    queryFn: () =>
+      productService
+        .getAdminProducts({
+          page,
+          limit,
+          search: search || undefined,
+          category: selectedCategory || undefined,
+          isActive: statusFilter === '' ? undefined : statusFilter,
+        })
+        .then((r) => r.data),
     keepPreviousData: true,
   });
 
+  const invalidateProductQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+    queryClient.invalidateQueries({ queryKey: ['products'] });
+    queryClient.invalidateQueries({ queryKey: ['featured-products'] });
+    queryClient.invalidateQueries({ queryKey: ['diamond-rings'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['top-products'] });
+  };
+
   const toggleMutation = useMutation({
     mutationFn: (id) => productService.toggleStatus(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['admin-products']);
-      toast.success('Product status updated.');
+    onSuccess: (res) => {
+      invalidateProductQueries();
+      toast.success(res?.data?.message || 'Product status updated.');
     },
-    onError: () => toast.error('Failed to update product status.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to update product status.'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => productService.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['admin-products']);
-      toast.success('Product deleted.');
+    onSuccess: (res) => {
+      invalidateProductQueries();
+      setDeleteTarget(null);
+      toast.success(res?.data?.message || 'Product deleted from vault.');
     },
-    onError: () => toast.error('Failed to delete product.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to delete product.'),
   });
 
   const products = data?.products || [];
   const pagination = data?.pagination || {};
+  const totalCount = pagination.total ?? products.length;
 
-  const handleDelete = (id, name) => {
-    if (window.confirm(`Are you sure you wish to decommission "${name}" from the vault?`)) {
-      deleteMutation.mutate(id);
-    }
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteMutation.mutate(deleteTarget._id);
   };
 
   return (
@@ -66,7 +104,7 @@ export default function AdminProducts() {
                 Vault Inventory
               </h1>
               <Badge variant="gold" className="text-[10px]">
-                {products.length} Masterworks
+                {totalCount} Masterworks
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
@@ -80,7 +118,7 @@ export default function AdminProducts() {
           </Link>
         </div>
 
-        {/* Toolbar Card using shadcn Card */}
+        {/* Toolbar Card */}
         <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 shadow-xs">
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:max-w-md">
@@ -101,17 +139,25 @@ export default function AdminProducts() {
                 className="h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
               >
                 <option value="">All Categories</option>
-                <option value="necklaces">Necklaces</option>
-                <option value="earrings">Earrings</option>
-                <option value="rings">Rings</option>
-                <option value="bracelets">Bracelets</option>
-                <option value="solitaires">Solitaires</option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat._id}>{cat.name}</option>
+                ))}
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+                className="h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
+              >
+                <option value="">All Status</option>
+                <option value="true">Active</option>
+                <option value="false">Archived</option>
               </select>
             </div>
           </div>
         </Card>
 
-        {/* Products Table Card using shadcn Card & Table */}
+        {/* Products Table Card */}
         <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs">
           {isLoading ? (
             <div className="p-8 space-y-4">
@@ -158,11 +204,13 @@ export default function AdminProducts() {
                         </div>
                       </TableCell>
                       <TableCell className="font-mono text-[11px] text-[#756A63]">
-                        {p.sku || 'TAR-1000'}
+                        {p.sku || '—'}
                       </TableCell>
                       <TableCell>
                         <p className="font-medium text-gray-800 text-xs">{p.category?.name || 'Uncategorized'}</p>
-                        <p className="text-[11px] text-[#756A63] font-light">{p.material || '18k Gold'}</p>
+                        <p className="text-[11px] text-[#756A63] font-light">
+                          {[p.purity, p.material].filter(Boolean).join(' · ') || 'Gold'}
+                        </p>
                       </TableCell>
                       <TableCell>
                         {p.stock <= 5 ? (
@@ -181,8 +229,10 @@ export default function AdminProducts() {
                       </TableCell>
                       <TableCell>
                         <button
+                          type="button"
                           onClick={() => toggleMutation.mutate(p._id)}
-                          className="cursor-pointer"
+                          disabled={toggleMutation.isPending}
+                          className="cursor-pointer disabled:opacity-60"
                         >
                           {p.isActive ? (
                             <Badge variant="success" className="cursor-pointer hover:opacity-80">
@@ -197,22 +247,25 @@ export default function AdminProducts() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Link to={`/products/${p.slug}`} target="_blank">
-                            <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on customer storefront">
-                              <Eye size={14} />
-                            </Button>
-                          </Link>
+                          {p.isActive && (
+                            <Link to={`/products/${p.slug}`} target="_blank">
+                              <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on customer storefront">
+                                <Eye size={14} />
+                              </Button>
+                            </Link>
+                          )}
                           <Link to={`/admin/products/${p._id}/edit`}>
                             <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-[#C5A059]" title="Edit specifications">
                               <Edit2 size={14} />
                             </Button>
                           </Link>
-                          <Button 
-                            variant="ghost" 
-                            size="icon-sm" 
-                            className="text-gray-400 hover:text-red-600" 
-                            title="Decommission piece"
-                            onClick={() => handleDelete(p._id, p.name)}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-gray-400 hover:text-red-600"
+                            title="Delete piece"
+                            onClick={() => setDeleteTarget(p)}
                           >
                             <Trash2 size={14} />
                           </Button>
@@ -253,6 +306,42 @@ export default function AdminProducts() {
           )}
         </Card>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deleteMutation.isPending) setDeleteTarget(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5 text-red-400">
+              <AlertTriangle size={18} />
+              <DialogTitle>Delete Jewellery Piece</DialogTitle>
+            </div>
+            <DialogDescription className="pt-2 text-xs leading-relaxed text-[#D8CCC2]">
+              Are you sure you want to permanently delete{' '}
+              <span className="font-semibold text-[#F3E7C4]">"{deleteTarget?.name}"</span>{' '}
+              (SKU: <span className="font-mono">{deleteTarget?.sku || 'N/A'}</span>)? This action removes the product from the database and storefront.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteMutation.isPending}
+              onClick={() => setDeleteTarget(null)}
+              className="border-white/20 text-white hover:bg-white/10 text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={handleConfirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              {deleteMutation.isPending ? 'Deleting...' : 'Delete Permanently'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

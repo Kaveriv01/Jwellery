@@ -178,7 +178,7 @@ export default function AdminLayout() {
                   {currentPage}
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ShieldCheck size={11} /> Live Demo
+                  <ShieldCheck size={11} /> Live Backend
                 </span>
               </div>
               <p className="text-[11px] text-[#756A63] hidden sm:block">

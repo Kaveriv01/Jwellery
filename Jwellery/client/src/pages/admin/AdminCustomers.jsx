@@ -123,8 +123,8 @@ export default function AdminCustomers() {
                         {c.phone || '+91 98201 12345'}
                       </TableCell>
                       <TableCell className="text-xs font-bold text-gray-900">
-                        {formatPrice(c.totalSpent || 185000)}
-                        <span className="text-[10px] text-gray-400 font-light block">{c.ordersCount || 2} acquisitions</span>
+                        {formatPrice(c.totalSpent ?? 0)}
+                        <span className="text-[10px] text-gray-400 font-light block">{c.ordersCount ?? 0} acquisitions</span>
                       </TableCell>
                       <TableCell className="text-xs text-[#756A63]">
                         {formatDate(c.createdAt)}

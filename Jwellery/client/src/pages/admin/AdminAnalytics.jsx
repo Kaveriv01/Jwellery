@@ -6,7 +6,7 @@ import { formatPrice } from '../../lib/utils';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { TrendingUp, BarChart3, Gem, Calendar } from 'lucide-react';
+import { TrendingUp, BarChart3 } from 'lucide-react';
 
 export default function AdminAnalytics() {
   const { data: revenueData, isLoading: revenueLoading } = useQuery({
@@ -21,6 +21,8 @@ export default function AdminAnalytics() {
 
   const chartData = revenueData?.chart || [];
   const categories = topCategoriesData?.categories || [];
+  const totalRevenue = chartData.reduce((sum, item) => sum + (item.revenue || 0), 0);
+  const totalPaidOrders = chartData.reduce((sum, item) => sum + (item.orders || 0), 0);
 
   return (
     <>
@@ -56,14 +58,21 @@ export default function AdminAnalytics() {
               </CardDescription>
             </div>
             <Badge variant="gold" className="w-fit">
-              +18.4% YoY Expansion
+              {totalPaidOrders > 0 ? `${formatPrice(totalRevenue)} (${totalPaidOrders} Paid Orders)` : '0 Paid Orders Yet'}
             </Badge>
           </CardHeader>
           <CardContent className="p-0">
             {revenueLoading ? (
               <div className="skeleton h-80 w-full rounded-xl animate-pulse" />
             ) : (
-              <ResponsiveContainer width="100%" height={320}>
+              <div className="space-y-3">
+                {totalRevenue === 0 && (
+                  <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-[#8C6D2D]">
+                    <TrendingUp size={14} className="shrink-0" />
+                    <span>No paid orders recorded yet — the timeline shows ₹0 across the last 12 months and will update automatically as orders are paid.</span>
+                  </div>
+                )}
+                <ResponsiveContainer width="100%" height={320}>
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
@@ -88,6 +97,7 @@ export default function AdminAnalytics() {
                   />
                 </AreaChart>
               </ResponsiveContainer>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -113,18 +123,28 @@ export default function AdminAnalytics() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={categories}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f2ede4" />
-                    <XAxis dataKey="categoryName" tick={{ fontSize: 11, fill: '#8C6D2D' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#8C6D2D' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip 
-                      formatter={(v) => [formatPrice(v), 'Revenue']} 
-                      contentStyle={{ borderRadius: 12, border: '1px solid #DED3C4', fontSize: 12 }} 
-                    />
-                    <Bar dataKey="revenue" fill="#C5A059" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {categoriesLoading ? (
+                  <div className="skeleton h-64 w-full rounded-xl animate-pulse" />
+                ) : categories.length === 0 ? (
+                  <div className="h-64 flex flex-col items-center justify-center text-center text-[#756A63]">
+                    <BarChart3 size={32} className="text-[#C5A059]/50 mb-2" />
+                    <p className="text-sm font-medium text-gray-800">No category revenue data yet</p>
+                    <p className="text-xs font-light mt-1">Category revenue contributions will appear here once paid orders are placed.</p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart data={categories}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f2ede4" />
+                      <XAxis dataKey="categoryName" tick={{ fontSize: 11, fill: '#8C6D2D' }} />
+                      <YAxis tick={{ fontSize: 11, fill: '#8C6D2D' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
+                      <Tooltip 
+                        formatter={(v) => [formatPrice(v), 'Revenue']} 
+                        contentStyle={{ borderRadius: 12, border: '1px solid #DED3C4', fontSize: 12 }} 
+                      />
+                      <Bar dataKey="revenue" fill="#C5A059" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -140,18 +160,28 @@ export default function AdminAnalytics() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={categories}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f2ede4" />
-                    <XAxis dataKey="categoryName" tick={{ fontSize: 11, fill: '#8C6D2D' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#8C6D2D' }} />
-                    <Tooltip 
-                      formatter={(v) => [v, 'Units Acquired']} 
-                      contentStyle={{ borderRadius: 12, border: '1px solid #DED3C4', fontSize: 12 }} 
-                    />
-                    <Bar dataKey="totalSold" fill="#1F1517" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {categoriesLoading ? (
+                  <div className="skeleton h-64 w-full rounded-xl animate-pulse" />
+                ) : categories.length === 0 ? (
+                  <div className="h-64 flex flex-col items-center justify-center text-center text-[#756A63]">
+                    <BarChart3 size={32} className="text-[#C5A059]/50 mb-2" />
+                    <p className="text-sm font-medium text-gray-800">No category unit sales yet</p>
+                    <p className="text-xs font-light mt-1">Sold unit counts by category will appear here once paid orders are placed.</p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart data={categories}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f2ede4" />
+                      <XAxis dataKey="categoryName" tick={{ fontSize: 11, fill: '#8C6D2D' }} />
+                      <YAxis tick={{ fontSize: 11, fill: '#8C6D2D' }} />
+                      <Tooltip 
+                        formatter={(v) => [v, 'Units Acquired']} 
+                        contentStyle={{ borderRadius: 12, border: '1px solid #DED3C4', fontSize: 12 }} 
+                      />
+                      <Bar dataKey="totalSold" fill="#1F1517" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

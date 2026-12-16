@@ -342,6 +342,21 @@ exports.getAllOrders = async (req, res, next) => {
   }
 };
 
+// ── Admin: Get Single Order by ID ──────────────────────────────────────────────
+exports.getAdminOrderById = async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate('user', 'name email phone')
+      .populate('items.product', 'name slug sku images price discountPrice');
+
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+
+    res.status(200).json({ success: true, order });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ── Admin: Update Order Status ─────────────────────────────────────────────────
 exports.updateOrderStatus = async (req, res, next) => {
   try {
@@ -355,17 +370,18 @@ exports.updateOrderStatus = async (req, res, next) => {
 
     await order.updateStatus(status, note);
 
-    // Notify user
-    await Notification.create({
-      user: order.user._id,
-      title: `Order ${status.charAt(0).toUpperCase() + status.slice(1)}`,
-      message: `Your order #${order.orderNumber} status updated to ${status}.`,
-      type: 'order',
-      relatedOrder: order._id,
-    });
+    if (order.user) {
+      await Notification.create({
+        user: order.user._id,
+        title: `Order ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+        message: `Your order #${order.orderNumber} status updated to ${status}.`,
+        type: 'order',
+        relatedOrder: order._id,
+      });
 
-    // Send status email (non-blocking)
-    sendOrderStatusEmail(order.user, order).catch(() => {});
+      // Send status email (non-blocking)
+      sendOrderStatusEmail(order.user, order).catch(() => {});
+    }
 
     res.status(200).json({ success: true, message: `Order status updated to ${status}.`, order });
   } catch (error) {

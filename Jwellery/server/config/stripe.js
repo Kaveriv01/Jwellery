@@ -1,9 +1,25 @@
 const Stripe = require('stripe');
 
-/**
- * Stripe instance initialized with secret key from environment.
- * Used for creating payment intents and handling webhooks.
- */
-const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
+let stripeInstance = null;
 
-module.exports = stripe;
+const getStripe = () => {
+  if (!stripeInstance) {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      throw new Error('Stripe secret key (STRIPE_SECRET_KEY) is not configured.');
+    }
+    stripeInstance = Stripe(process.env.STRIPE_SECRET_KEY);
+  }
+  return stripeInstance;
+};
+
+/**
+ * Lazy Stripe proxy so server startup does not fail when Stripe keys are omitted.
+ */
+module.exports = new Proxy(
+  {},
+  {
+    get(_target, prop) {
+      return getStripe()[prop];
+    },
+  }
+);

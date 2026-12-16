@@ -19,7 +19,7 @@ export default function AdminOrderDetail() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-order', id],
-    queryFn: () => orderService.getOrderById(id).then((r) => r.data),
+    queryFn: () => orderService.getAdminOrderById(id).then((r) => r.data),
   });
 
   const updateStatusMutation = useMutation({

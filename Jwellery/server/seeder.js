@@ -3,6 +3,7 @@ const dotenv = require('dotenv');
 const path = require('path');
 const Category = require('./models/Category');
 const Product = require('./models/Product');
+const User = require('./models/User');
 
 dotenv.config({ path: path.join(__dirname, '.env') });
 
@@ -421,7 +422,56 @@ const sampleProducts = (catIds) => [
   },
 ];
 
-// ── Seed Function ──────────────────────────────────────────────────────────────
+/**
+ * Populate categories, products, and default admin user into an active Mongoose connection.
+ * Used both by the CLI seeder and auto-seed for in-memory dev DB.
+ */
+const populateSeedData = async ({ resetExisting = false } = {}) => {
+  if (resetExisting) {
+    await Category.deleteMany();
+    await Product.deleteMany();
+    console.log('🧹 Cleared existing categories and products.');
+  }
+
+  let createdCats = await Category.find().lean();
+  if (createdCats.length === 0) {
+    createdCats = await Category.insertMany(sampleCategories);
+    console.log(`✅ ${createdCats.length} categories inserted.`);
+  }
+
+  const productCount = await Product.countDocuments();
+  if (productCount === 0) {
+    const catIds = {};
+    createdCats.forEach((cat) => { catIds[cat.slug] = cat._id; });
+    const products = sampleProducts(catIds);
+    await Product.insertMany(products);
+    console.log(`✅ ${products.length} products seeded successfully.`);
+  }
+
+  // Ensure default Admin user exists
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@tarini.com';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123';
+  const existingAdmin = await User.findOne({ email: adminEmail });
+  if (!existingAdmin) {
+    await User.create({
+      name: 'Tarini Administrator',
+      email: adminEmail,
+      password: adminPassword,
+      role: 'admin',
+      isActive: true,
+      isEmailVerified: true,
+    });
+    console.log(`✅ Admin user created: ${adminEmail} / ${adminPassword}`);
+  } else if (existingAdmin.role !== 'admin') {
+    existingAdmin.role = 'admin';
+    existingAdmin.isActive = true;
+    existingAdmin.isEmailVerified = true;
+    await existingAdmin.save({ validateBeforeSave: false });
+    console.log(`✅ Existing user promoted to admin: ${adminEmail}`);
+  }
+};
+
+// ── Seed CLI Entry ─────────────────────────────────────────────────────────────
 const seedData = async () => {
   try {
     const mongoUri = process.env.MONGO_URI;
@@ -430,29 +480,7 @@ const seedData = async () => {
     await mongoose.connect(mongoUri);
     console.log('📡 Connected to MongoDB for seeding...');
 
-    // Clear existing data
-    await Category.deleteMany();
-    await Product.deleteMany();
-    console.log('🧹 Cleared existing categories and products.');
-
-    // Seed Categories
-    const createdCats = await Category.insertMany(sampleCategories);
-    console.log(`✅ ${createdCats.length} categories inserted.`);
-
-    // Map slug → _id
-    const catIds = {};
-    createdCats.forEach((cat) => { catIds[cat.slug] = cat._id; });
-
-    // Seed Products
-    const products = sampleProducts(catIds);
-    await Product.insertMany(products);
-    console.log(`✅ ${products.length} products seeded successfully.`);
-    console.log(`   └─ 8 Diamond Rings`);
-    console.log(`   └─ 1 Sapphire Necklace`);
-    console.log(`   └─ 1 Gold Hoop Earrings`);
-    console.log(`   └─ 1 Tennis Bracelet`);
-    console.log(`   └─ 1 Diamond Pendant`);
-    console.log(`   └─ 1 Gold Mangalsutra`);
+    await populateSeedData({ resetExisting: true });
 
     await mongoose.disconnect();
     console.log('\n🎉 Seeding complete! Your database is ready.\n');
@@ -463,4 +491,8 @@ const seedData = async () => {
   }
 };
 
-seedData();
+if (require.main === module) {
+  seedData();
+}
+
+module.exports = { populateSeedData, sampleCategories, sampleProducts };

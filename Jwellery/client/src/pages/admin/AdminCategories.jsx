@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { Plus, Trash2, Edit2, Upload, FolderOpen } from 'lucide-react';
 import { categoryService } from '../../services/otherServices';
+import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,30 +28,33 @@ export default function AdminCategories() {
   const createMutation = useMutation({
     mutationFn: (formData) => categoryService.create(formData),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-categories']);
+      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Category created successfully!');
       resetForm();
     },
-    onError: () => toast.error('Failed to create category.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to create category.'),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, formData }) => categoryService.update(id, formData),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-categories']);
+      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Category updated successfully!');
       resetForm();
     },
-    onError: () => toast.error('Failed to update category.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to update category.'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => categoryService.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-categories']);
+      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Category deleted.');
     },
-    onError: () => toast.error('Failed to delete category.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to delete category.'),
   });
 
   const resetForm = () => {

@@ -1,5 +1,5 @@
 const Banner = require('../models/Banner');
-const { deleteCloudinaryImage } = require('../middleware/upload');
+const { deleteCloudinaryImage, formatUploadedFile } = require('../middleware/upload');
 
 // ── Get Active Banners ─────────────────────────────────────────────────────────
 exports.getBanners = async (req, res, next) => {
@@ -31,15 +31,17 @@ exports.getAllBanners = async (req, res, next) => {
 // ── Admin: Create Banner ───────────────────────────────────────────────────────
 exports.createBanner = async (req, res, next) => {
   try {
-    const { title, subtitle, description, link, linkText, type, position, startDate, endDate } = req.body;
+    const { title, subtitle, description, link, linkText, type, position, startDate, endDate, imageUrl } = req.body;
 
-    if (!req.files?.image?.[0]) {
-      return res.status(400).json({ success: false, message: 'Banner image is required.' });
+    if (!req.files?.image?.[0] && !imageUrl) {
+      return res.status(400).json({ success: false, message: 'Banner image or imageUrl is required.' });
     }
 
-    const image = { public_id: req.files.image[0].filename, url: req.files.image[0].path };
+    const image = req.files?.image?.[0]
+      ? formatUploadedFile(req.files.image[0], 'banners')
+      : { public_id: `external_${Date.now()}`, url: imageUrl.trim() };
     const mobileImage = req.files?.mobileImage?.[0]
-      ? { public_id: req.files.mobileImage[0].filename, url: req.files.mobileImage[0].path }
+      ? formatUploadedFile(req.files.mobileImage[0], 'banners')
       : {};
 
     const banner = await Banner.create({
@@ -61,14 +63,18 @@ exports.updateBanner = async (req, res, next) => {
 
     if (req.files?.image?.[0]) {
       await deleteCloudinaryImage(banner.image.public_id);
-      banner.image = { public_id: req.files.image[0].filename, url: req.files.image[0].path };
+      banner.image = formatUploadedFile(req.files.image[0], 'banners');
+    } else if (req.body.imageUrl && req.body.imageUrl.trim()) {
+      banner.image = { public_id: `external_${Date.now()}`, url: req.body.imageUrl.trim() };
     }
     if (req.files?.mobileImage?.[0]) {
       await deleteCloudinaryImage(banner.mobileImage?.public_id);
-      banner.mobileImage = { public_id: req.files.mobileImage[0].filename, url: req.files.mobileImage[0].path };
+      banner.mobileImage = formatUploadedFile(req.files.mobileImage[0], 'banners');
     }
 
-    Object.assign(banner, req.body);
+    const updates = { ...req.body };
+    delete updates.imageUrl;
+    Object.assign(banner, updates);
     await banner.save();
 
     res.status(200).json({ success: true, message: 'Banner updated.', banner });

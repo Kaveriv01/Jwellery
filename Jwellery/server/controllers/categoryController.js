@@ -1,7 +1,7 @@
 const slugify = require('slugify');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
-const { deleteCloudinaryImage } = require('../middleware/upload');
+const { deleteCloudinaryImage, formatUploadedFile } = require('../middleware/upload');
 
 // ── Get All Categories ─────────────────────────────────────────────────────────
 exports.getCategories = async (req, res, next) => {
@@ -60,13 +60,13 @@ exports.getCategoryBySlug = async (req, res, next) => {
 // ── Create Category (Admin) ────────────────────────────────────────────────────
 exports.createCategory = async (req, res, next) => {
   try {
-    const { name, description, parent, displayOrder, metaTitle, metaDescription } = req.body;
+    const { name, description, parent, displayOrder, metaTitle, metaDescription, imageUrl } = req.body;
 
     const slug = slugify(name, { lower: true, strict: true });
 
     const image = req.file
-      ? { public_id: req.file.filename, url: req.file.path }
-      : { public_id: '', url: '' };
+      ? formatUploadedFile(req.file, 'categories')
+      : { public_id: imageUrl ? `external_${Date.now()}` : '', url: imageUrl || '' };
 
     const category = await Category.create({
       name,
@@ -93,10 +93,16 @@ exports.updateCategory = async (req, res, next) => {
 
     if (req.file) {
       await deleteCloudinaryImage(category.image.public_id);
-      category.image = { public_id: req.file.filename, url: req.file.path };
+      category.image = formatUploadedFile(req.file, 'categories');
+    } else if (req.body.imageUrl !== undefined) {
+      category.image = {
+        public_id: req.body.imageUrl ? `external_${Date.now()}` : '',
+        url: req.body.imageUrl || '',
+      };
     }
 
     const updates = { ...req.body };
+    delete updates.imageUrl;
     if (updates.name && updates.name !== category.name) {
       updates.slug = slugify(updates.name, { lower: true, strict: true });
     }

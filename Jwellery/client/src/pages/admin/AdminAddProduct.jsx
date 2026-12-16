@@ -1,43 +1,62 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, Upload, Plus, Trash2, Check, Sparkles, Gem } from 'lucide-react';
+import { ArrowLeft, Upload, X } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { categoryService } from '../../services/otherServices';
+import { MATERIAL_OPTIONS, GENDER_OPTIONS, OCCASION_OPTIONS } from '../../constants';
+import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 
-const schema = z.object({
-  name: z.string().min(3, 'Product name is required'),
-  sku: z.string().min(3, 'SKU is required'),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
-  shortDescription: z.string().max(200).optional(),
-  price: z.preprocess((v) => Number(v), z.number().min(1, 'Price must be positive')),
-  discountPrice: z.preprocess((v) => (v === '' ? undefined : Number(v)), z.number().min(0).optional()),
-  stock: z.preprocess((v) => Number(v), z.number().min(0, 'Stock cannot be negative')),
-  category: z.string().min(1, 'Please select a category'),
-  material: z.string().min(1, 'Select material'),
-  purity: z.string().optional(),
-  weight: z.preprocess((v) => (v === '' ? undefined : Number(v)), z.number().optional()),
-  stone: z.string().optional(),
-  gender: z.string().optional(),
-  occasion: z.string().optional(),
-  isFeatured: z.boolean().default(false),
-  isNewArrival: z.boolean().default(false),
-  isBestSeller: z.boolean().default(false),
-});
+const schema = z
+  .object({
+    name: z.string().min(3, 'Product name must be at least 3 characters'),
+    sku: z.string().min(3, 'SKU is required'),
+    description: z.string().min(10, 'Description must be at least 10 characters'),
+    shortDescription: z.string().max(500).optional(),
+    price: z.preprocess((v) => Number(v), z.number().min(1, 'Price must be positive')),
+    discountPrice: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+      z.number().min(0, 'Discount price cannot be negative').optional()
+    ),
+    stock: z.preprocess((v) => Number(v), z.number().min(0, 'Stock cannot be negative')),
+    category: z.string().min(1, 'Please select a category'),
+    material: z.enum(['Gold', 'Silver', 'Platinum', 'Stainless Steel', 'Brass', 'Other'], {
+      errorMap: () => ({ message: 'Select a valid material' }),
+    }),
+    purity: z.string().optional(),
+    weight: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+      z.number().min(0, 'Weight cannot be negative').optional()
+    ),
+    stone: z.string().optional(),
+    gender: z.enum(['Women', 'Men', 'Kids', 'Unisex']).default('Women'),
+    occasion: z.string().optional(),
+    isFeatured: z.boolean().default(false),
+    isNewArrival: z.boolean().default(false),
+    isBestSeller: z.boolean().default(false),
+    isTrending: z.boolean().default(false),
+  })
+  .refine(
+    (data) => data.discountPrice === undefined || data.discountPrice === 0 || data.discountPrice < data.price,
+    {
+      message: 'Offer price must be less than regular price',
+      path: ['discountPrice'],
+    }
+  );
 
 export default function AdminAddProduct() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [imageFiles, setImageFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [customImageUrl, setCustomImageUrl] = useState('');
@@ -51,47 +70,73 @@ export default function AdminAddProduct() {
 
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { 
-      isFeatured: false, 
-      isNewArrival: true, 
+    defaultValues: {
+      isFeatured: false,
+      isNewArrival: true,
       isBestSeller: false,
+      isTrending: false,
       sku: `TAR-${Math.floor(1000 + Math.random() * 9000)}`,
-      material: '18k Yellow Gold',
-      purity: '18K',
+      material: 'Gold',
+      purity: '18K Yellow Gold',
       gender: 'Women',
-      occasion: 'Bridal & Celebrations'
+      occasion: 'Wedding',
+      stock: 10,
     },
   });
 
+  useEffect(() => {
+    return () => {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previews]);
+
   const addMutation = useMutation({
     mutationFn: (formData) => productService.create(formData),
-    onSuccess: (res) => {
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['featured-products'] });
+      queryClient.invalidateQueries({ queryKey: ['diamond-rings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       toast.success('Jewellery piece added to vault and published live!');
       navigate('/admin/products');
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || 'Failed to create product.');
+      toast.error(getErrorMessage(err) || 'Failed to create product.');
     },
   });
 
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-    setImageFiles((prev) => [...prev, ...files]);
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setImageFiles((prev) => [...prev, ...files].slice(0, 6));
     const newPreviews = files.map((file) => URL.createObjectURL(file));
-    setPreviews((prev) => [...prev, ...newPreviews]);
+    setPreviews((prev) => [...prev, ...newPreviews].slice(0, 6));
   };
 
   const removeImage = (idx) => {
+    URL.revokeObjectURL(previews[idx]);
     setImageFiles((prev) => prev.filter((_, i) => i !== idx));
     setPreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const onSubmit = (formData) => {
-    const payload = {
-      ...formData,
-      imageUrl: customImageUrl || previews[0]
-    };
-    addMutation.mutate(payload);
+  const onSubmit = (data) => {
+    const fd = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value !== undefined && value !== '' && value !== null) {
+        fd.append(key, String(value));
+      }
+    });
+
+    imageFiles.forEach((file) => {
+      fd.append('images', file);
+    });
+
+    if (customImageUrl.trim()) {
+      fd.append('imageUrl', customImageUrl.trim());
+    }
+
+    addMutation.mutate(fd);
   };
 
   return (
@@ -99,7 +144,6 @@ export default function AdminAddProduct() {
       <Helmet><title>Add New Jewellery Piece — Admin Suite | Tarini</title></Helmet>
 
       <div className="space-y-6 max-w-4xl mx-auto">
-        {/* Back button */}
         <Button
           variant="ghost"
           size="sm"
@@ -109,7 +153,6 @@ export default function AdminAddProduct() {
           <ArrowLeft size={14} /> Back to Products
         </Button>
 
-        {/* Title */}
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
@@ -125,7 +168,7 @@ export default function AdminAddProduct() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* General Information Card using shadcn Card */}
+          {/* General Information */}
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
@@ -192,7 +235,7 @@ export default function AdminAddProduct() {
             </CardContent>
           </Card>
 
-          {/* Pricing & Stock Card */}
+          {/* Pricing & Stock */}
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
@@ -225,6 +268,7 @@ export default function AdminAddProduct() {
                   placeholder="74999 (optional)"
                   className="text-xs h-10 rounded-xl border-[#DED3C4]"
                 />
+                {errors.discountPrice && <p className="text-[10px] text-red-500">{errors.discountPrice.message}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -250,7 +294,7 @@ export default function AdminAddProduct() {
                 Metallurgy & Gemmology Specifications
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <CardContent className="p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="category" className="text-xs font-semibold text-gray-800">
                   Category *
@@ -277,12 +321,23 @@ export default function AdminAddProduct() {
                   {...register('material')}
                   className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
                 >
-                  <option value="18k Yellow Gold">18k Yellow Gold</option>
-                  <option value="18k Rose Gold">18k Rose Gold</option>
-                  <option value="18k White Gold">18k White Gold</option>
-                  <option value="22k Yellow Gold">22k Yellow Gold</option>
-                  <option value="950 Platinum">950 Platinum</option>
+                  {[...MATERIAL_OPTIONS, 'Other'].map((mat) => (
+                    <option key={mat} value={mat}>{mat}</option>
+                  ))}
                 </select>
+                {errors.material && <p className="text-[10px] text-red-500">{errors.material.message}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="purity" className="text-xs font-semibold text-gray-800">
+                  Purity / Finish
+                </Label>
+                <Input
+                  id="purity"
+                  {...register('purity')}
+                  placeholder="e.g. 18K Yellow Gold"
+                  className="text-xs h-10 rounded-xl border-[#DED3C4]"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -292,7 +347,7 @@ export default function AdminAddProduct() {
                 <Input
                   id="stone"
                   {...register('stone')}
-                  placeholder="e.g. Certified Solitaire"
+                  placeholder="e.g. Diamond"
                   className="text-xs h-10 rounded-xl border-[#DED3C4]"
                 />
               </div>
@@ -309,21 +364,53 @@ export default function AdminAddProduct() {
                   placeholder="6.5"
                   className="text-xs h-10 rounded-xl border-[#DED3C4]"
                 />
+                {errors.weight && <p className="text-[10px] text-red-500">{errors.weight.message}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="gender" className="text-xs font-semibold text-gray-800">
+                  Collection For
+                </Label>
+                <select
+                  id="gender"
+                  {...register('gender')}
+                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                >
+                  {GENDER_OPTIONS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="occasion" className="text-xs font-semibold text-gray-800">
+                  Occasion
+                </Label>
+                <select
+                  id="occasion"
+                  {...register('occasion')}
+                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                >
+                  <option value="">Any Occasion</option>
+                  {OCCASION_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
               </div>
             </CardContent>
           </Card>
 
-          {/* Visual Photography Card */}
+          {/* Visual Photography */}
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 Photography & Lookbook Visuals
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 space-y-3">
+            <CardContent className="p-0 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="custom-url" className="text-xs font-semibold text-gray-800">
-                  Direct Image URL (Instant Preview)
+                  Direct Image URL (Optional)
                 </Label>
                 <Input
                   id="custom-url"
@@ -336,19 +423,36 @@ export default function AdminAddProduct() {
 
               <div className="border-2 border-dashed border-[#DED3C4] rounded-2xl p-6 text-center hover:border-[#C5A059] transition-colors bg-amber-50/20">
                 <Upload size={24} className="text-[#8C6D2D] mx-auto mb-2" />
-                <p className="text-xs font-medium text-gray-800">Drop jewellery photography here or browse</p>
+                <p className="text-xs font-medium text-gray-800">Upload up to 6 jewellery images (JPEG, PNG, WebP)</p>
                 <input
                   type="file"
                   multiple
-                  accept="image/*"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
                   onChange={handleImageChange}
                   className="mt-2 text-xs text-[#756A63]"
                 />
               </div>
 
-              {customImageUrl && (
-                <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#DED3C4]">
-                  <img src={customImageUrl} alt="Custom Preview" className="w-full h-full object-cover" />
+              {(previews.length > 0 || customImageUrl.trim()) && (
+                <div className="flex flex-wrap gap-3">
+                  {previews.map((src, idx) => (
+                    <div key={src} className="relative w-24 h-24 rounded-xl overflow-hidden border border-[#DED3C4]">
+                      <img src={src} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(idx)}
+                        className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                        title="Remove image"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                  {customImageUrl.trim() && (
+                    <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#C5A059]">
+                      <img src={customImageUrl.trim()} alt="Custom URL Preview" className="w-full h-full object-cover" />
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -376,6 +480,11 @@ export default function AdminAddProduct() {
                 <input type="checkbox" {...register('isBestSeller')} className="accent-[#C5A059] w-4 h-4" />
                 <span className="font-medium text-gray-800">Atelier Best Seller</span>
               </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" {...register('isTrending')} className="accent-[#C5A059] w-4 h-4" />
+                <span className="font-medium text-gray-800">Trending Now</span>
+              </label>
             </CardContent>
           </Card>
 
@@ -394,7 +503,7 @@ export default function AdminAddProduct() {
               disabled={addMutation.isPending}
               className="bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] font-semibold text-xs tracking-wider uppercase h-11 px-8 rounded-xl shadow-md cursor-pointer"
             >
-              {addMutation.isPending ? 'Publishing...' : '✨ Publish Piece to Store'}
+              {addMutation.isPending ? 'Publishing...' : 'Publish Piece to Store'}
             </Button>
           </div>
         </form>

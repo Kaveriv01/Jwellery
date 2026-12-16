@@ -290,7 +290,7 @@ export default function AdminCoupons() {
                         {c.minimumPurchase ? formatPrice(c.minimumPurchase) : 'No Minimum'}
                       </TableCell>
                       <TableCell className="text-xs text-gray-700 font-medium">
-                        {c.usedCount || 0} / {c.usageLimit || 100}
+                        {c.usageCount ?? c.usedCount ?? 0} / {c.usageLimit ?? '∞'}
                       </TableCell>
                       <TableCell className="text-xs text-[#756A63]">
                         {c.expiryDate ? formatDate(c.expiryDate) : 'Ongoing'}

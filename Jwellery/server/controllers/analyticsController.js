@@ -63,9 +63,8 @@ exports.getDashboardStats = async (req, res, next) => {
 exports.getRevenueChart = async (req, res, next) => {
   try {
     const months = parseInt(req.query.months) || 12;
-    const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - months + 1);
-    startDate.setDate(1);
+    const now = new Date();
+    const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
     startDate.setHours(0, 0, 0, 0);
 
     const revenueData = await Order.aggregate([
@@ -80,12 +79,23 @@ exports.getRevenueChart = async (req, res, next) => {
       { $sort: { '_id.year': 1, '_id.month': 1 } },
     ]);
 
+    const lookup = new Map(
+      revenueData.map((item) => [`${item._id.year}-${item._id.month}`, item])
+    );
+
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const chart = revenueData.map((item) => ({
-      month: `${monthNames[item._id.month - 1]} ${item._id.year}`,
-      revenue: item.revenue,
-      orders: item.orders,
-    }));
+    const chart = [];
+    for (let i = 0; i < months; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth() + i, 1);
+      const year = d.getFullYear();
+      const monthNum = d.getMonth() + 1;
+      const match = lookup.get(`${year}-${monthNum}`);
+      chart.push({
+        month: `${monthNames[monthNum - 1]} ${year}`,
+        revenue: match ? match.revenue : 0,
+        orders: match ? match.orders : 0,
+      });
+    }
 
     res.status(200).json({ success: true, chart });
   } catch (error) { next(error); }
