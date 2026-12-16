@@ -47,9 +47,22 @@ const connectDB = async () => {
         );
       }
 
-      const conn = await mongoose.connect(mongoUri, {
-        serverSelectionTimeoutMS: 10000,
-      });
+      let conn;
+      try {
+        conn = await mongoose.connect(mongoUri, {
+          serverSelectionTimeoutMS: 10000,
+        });
+      } catch (connectErr) {
+        if (connectErr.message && connectErr.message.includes('querySrv')) {
+          const dns = require('dns');
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+          conn = await mongoose.connect(mongoUri, {
+            serverSelectionTimeoutMS: 10000,
+          });
+        } else {
+          throw connectErr;
+        }
+      }
       console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
 
       if (useMemory || process.env.AUTO_SEED === 'true') {
