@@ -19,7 +19,10 @@ const connectDB = async () => {
     try {
       let mongoUri = (process.env.MONGO_URI || '').trim();
       const isPlaceholder =
-        !mongoUri || mongoUri.includes('<username>') || mongoUri.includes('xxxxx');
+        !mongoUri ||
+        mongoUri.includes('<username>') ||
+        mongoUri.includes('<db_password>') ||
+        mongoUri.includes('xxxxx');
       const isServerless = Boolean(process.env.VERCEL);
       const useMemory =
         !isServerless &&
