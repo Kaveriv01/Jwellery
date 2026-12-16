@@ -10,6 +10,10 @@ module.exports = async (req, res) => {
       req.url = `/api${req.url.startsWith('/') ? '' : '/'}${req.url}`;
     }
 
+    if (req.method === 'OPTIONS') {
+      return app(req, res);
+    }
+
     const isHealthCheck = req.url && req.url.split('?')[0] === '/api/health';
     if (isHealthCheck) {
       let dbConnected = false;

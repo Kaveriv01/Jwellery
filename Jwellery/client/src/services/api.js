@@ -1,7 +1,13 @@
 import axios from 'axios';
 
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim();
+const isBrowserLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const pointsToLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawApiUrl);
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: !isBrowserLocalhost && pointsToLocalhost ? '/api' : rawApiUrl || '/api',
   withCredentials: true, // Send cookies with every request
   headers: { 'Content-Type': 'application/json' },
 });
