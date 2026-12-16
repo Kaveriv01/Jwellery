@@ -56,7 +56,10 @@ const AdminAnalytics    = lazy(() => import('./pages/admin/AdminAnalytics'));
 
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return !window.location.pathname.startsWith('/admin') && !sessionStorage.getItem('tarini-loader-seen');
+  });
 
   return (
     <>

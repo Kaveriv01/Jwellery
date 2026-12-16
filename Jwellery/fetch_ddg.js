@@ -14,7 +14,7 @@ const downloadImage = (url, dest) => new Promise((res, rej) => {
   // Use a different user agent for downloading to avoid 403s
   const options = new URL(url);
   options.headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' };
-  
+
   const req = (url.startsWith('https') ? https : require('http')).get(options, (r) => {
     if (r.statusCode === 301 || r.statusCode === 302 || r.statusCode === 307 || r.statusCode === 308) {
       return downloadImage(r.headers.location, dest).then(res).catch(rej);
@@ -42,7 +42,7 @@ async function searchDuckDuckGoImages(query) {
   const searchUrl = `https://duckduckgo.com/i.js?l=us-en&o=json&q=${encodeURIComponent(query)}&vqd=${vqd}&f=,,,&p=1`;
   const searchResult = await getHTML(searchUrl);
   const data = JSON.parse(searchResult);
-  
+
   if (data && data.results && data.results.length > 0) {
     // Filter out problematic domains (like Pinterest which often blocks hotlinking)
     const valid = data.results.filter(r => !r.image.includes('pinterest') && !r.image.includes('lookaside') && r.image.endsWith('.jpg'));
@@ -50,7 +50,6 @@ async function searchDuckDuckGoImages(query) {
   }
   return null;
 }
-
 async function run() {
   const outDir = path.join(__dirname, 'client', 'public', 'images', 'jewelry', 'necklaces');
   fs.mkdirSync(outDir, { recursive: true });

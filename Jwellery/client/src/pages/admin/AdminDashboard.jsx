@@ -108,10 +108,10 @@ export default function AdminDashboard() {
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Welcome Banner */}
-        <Card className="border border-[#C5A059]/30 bg-gradient-to-r from-[#160B0E] via-[#221015] to-[#160B0E] text-white p-6 rounded-2xl shadow-md">
+        <Card className="border border-[#C5A059]/30 bg-gradient-to-r from-[#160B0E] via-[#221015] to-[#160B0E] text-white p-4 sm:p-6 rounded-2xl shadow-md">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[#C5A059] text-xs font-semibold tracking-widest uppercase">
                   TARINI ATELIER
                 </span>
@@ -119,21 +119,21 @@ export default function AdminDashboard() {
                   LIVE VAULT
                 </Badge>
               </div>
-              <h1 className="font-serif text-2xl sm:text-3xl text-white font-light tracking-wide">
+              <h1 className="font-serif text-xl sm:text-3xl text-white font-light tracking-wide">
                 Welcome to the Executive Suite
               </h1>
               <p className="text-white/60 text-xs sm:text-sm font-light">
                 Monitor luxury jewellery performance, track bespoke orders, and manage inventory seamlessly.
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
-              <Link to="/admin/products/new">
-                <Button className="bg-[#C5A059] hover:bg-[#B79A6B] text-black font-semibold text-xs tracking-wider uppercase rounded-xl h-10 px-4 cursor-pointer">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link to="/admin/products/new" className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto bg-[#C5A059] hover:bg-[#B79A6B] text-black font-semibold text-xs tracking-wider uppercase rounded-xl h-10 px-4 cursor-pointer">
                   + New Jewellery Piece
                 </Button>
               </Link>
-              <Link to="/">
-                <Button variant="outline" className="border-white/20 text-white hover:bg-white/10 rounded-xl h-10 px-4 text-xs tracking-wider uppercase cursor-pointer">
+              <Link to="/" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white/10 rounded-xl h-10 px-4 text-xs tracking-wider uppercase cursor-pointer">
                   Visit Store <ExternalLink size={13} className="ml-1.5" />
                 </Button>
               </Link>
@@ -185,8 +185,8 @@ export default function AdminDashboard() {
         {/* Revenue Chart + Order Status Distribution using shadcn Card */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Revenue Curve */}
-          <Card className="xl:col-span-2 border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
-            <CardHeader className="p-0 mb-5 flex flex-row items-center justify-between">
+          <Card className="xl:col-span-2 border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
+            <CardHeader className="p-0 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                   Revenue Trajectory
@@ -195,14 +195,14 @@ export default function AdminDashboard() {
                   Gross monthly billing & customer orders
                 </CardDescription>
               </div>
-              <Badge variant="gold">Last 6 Months</Badge>
+              <Badge variant="gold" className="w-fit">Last 6 Months</Badge>
             </CardHeader>
             <CardContent className="p-0">
               <ResponsiveContainer width="100%" height={260}>
-                <LineChart data={revenueData?.chart || []}>
+                <LineChart data={revenueData?.chart || []} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f2ede4" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#8C6D2D' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#8C6D2D' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#8C6D2D' }} />
+                  <YAxis width={48} tick={{ fontSize: 10, fill: '#8C6D2D' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
                   <Tooltip 
                     formatter={(value) => [formatPrice(value), 'Gross Revenue']} 
                     contentStyle={{ borderRadius: 12, border: '1px solid #DED3C4', background: '#FFFFFF', fontSize: 12 }} 
@@ -277,9 +277,9 @@ export default function AdminDashboard() {
 
         {/* Recent Orders (Table) + Top Products (Cards) */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {/* Recent Orders using shadcn Table */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
-            <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
+          {/* Recent Orders */}
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
+            <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between gap-2">
               <div>
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                   Recent Orders
@@ -288,7 +288,7 @@ export default function AdminDashboard() {
                   Latest customer acquisitions & transactions
                 </CardDescription>
               </div>
-              <Link to="/admin/orders">
+              <Link to="/admin/orders" className="shrink-0">
                 <Button variant="ghost" size="sm" className="text-xs text-[#8C6D2D] hover:text-black">
                   View all →
                 </Button>
@@ -302,47 +302,71 @@ export default function AdminDashboard() {
                   <p className="text-[11px] font-light mt-0.5">New storefront orders will appear here in real time.</p>
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Order</TableHead>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead className="text-right">Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <>
+                  {/* Mobile cards */}
+                  <div className="sm:hidden space-y-3">
                     {(recentOrdersData?.orders || []).map((order) => (
-                      <TableRow key={order._id}>
-                        <TableCell className="font-semibold text-gray-800">
-                          <Link to={`/admin/orders/${order._id}`} className="hover:text-[#C5A059] transition-colors">
-                            #{order.orderNumber}
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-medium text-gray-900 truncate max-w-[140px]">
-                            {order.user?.name || 'VIP Client'}
-                          </p>
-                          <p className="text-[10px] text-[#756A63] truncate max-w-[140px]">
-                            {order.user?.email}
-                          </p>
-                        </TableCell>
-                        <TableCell className="font-semibold text-gray-900">
-                          {formatPrice(order.totalPrice || order.finalAmount)}
-                        </TableCell>
-                        <TableCell className="text-right">
+                      <Link
+                        key={order._id}
+                        to={`/admin/orders/${order._id}`}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#DED3C4]/60 hover:bg-amber-50/30 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-mono font-semibold text-xs text-gray-900">#{order.orderNumber}</p>
+                          <p className="text-xs text-gray-700 truncate">{order.user?.name || 'VIP Client'}</p>
+                        </div>
+                        <div className="text-right shrink-0 space-y-1">
+                          <p className="font-semibold text-xs text-gray-900">{formatPrice(order.totalPrice || order.finalAmount)}</p>
                           {getOrderStatusBadge(order.status)}
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                      </Link>
                     ))}
-                  </TableBody>
-                </Table>
+                  </div>
+                  {/* Desktop table */}
+                  <div className="hidden sm:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Order</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead>Total</TableHead>
+                          <TableHead className="text-right">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(recentOrdersData?.orders || []).map((order) => (
+                          <TableRow key={order._id}>
+                            <TableCell className="font-semibold text-gray-800">
+                              <Link to={`/admin/orders/${order._id}`} className="hover:text-[#C5A059] transition-colors">
+                                #{order.orderNumber}
+                              </Link>
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-medium text-gray-900 truncate max-w-[140px]">
+                                {order.user?.name || 'VIP Client'}
+                              </p>
+                              <p className="text-[10px] text-[#756A63] truncate max-w-[140px]">
+                                {order.user?.email}
+                              </p>
+                            </TableCell>
+                            <TableCell className="font-semibold text-gray-900">
+                              {formatPrice(order.totalPrice || order.finalAmount)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {getOrderStatusBadge(order.status)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
 
           {/* Top Selling Products */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
@@ -391,34 +415,38 @@ export default function AdminDashboard() {
 
         {/* Inventory and Reviews Alerts */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="border border-amber-200 bg-amber-50/50 p-4 rounded-2xl flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 flex-shrink-0">
-              <AlertTriangle size={18} />
+          <Card className="border border-amber-200 bg-amber-50/50 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-3.5">
+            <div className="flex items-center gap-3.5 flex-1 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 flex-shrink-0">
+                <AlertTriangle size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-amber-900">Low Stock Advisory</p>
+                <p className="text-[11px] text-amber-700 font-light">
+                  <strong>{stats?.products?.lowStock ?? 0} items</strong> require restocking to meet seasonal wedding demand.
+                </p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-amber-900">Low Stock Advisory</p>
-              <p className="text-[11px] text-amber-700 font-light">
-                <strong>{stats?.products?.lowStock ?? 0} items</strong> require restocking to meet seasonal wedding demand.
-              </p>
-            </div>
-            <Link to="/admin/products">
+            <Link to="/admin/products" className="self-start sm:self-auto shrink-0">
               <Button size="sm" variant="outline" className="border-amber-300 text-amber-900 hover:bg-amber-100 text-xs">
                 Inspect
               </Button>
             </Link>
           </Card>
 
-          <Card className="border border-blue-200 bg-blue-50/50 p-4 rounded-2xl flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-700 flex-shrink-0">
-              <Star size={18} />
+          <Card className="border border-blue-200 bg-blue-50/50 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-3.5">
+            <div className="flex items-center gap-3.5 flex-1 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-700 flex-shrink-0">
+                <Star size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-blue-900">Patron Feedback Pending</p>
+                <p className="text-[11px] text-blue-700 font-light">
+                  <strong>{stats?.pendingReviews ?? 0} client testimonial{(stats?.pendingReviews ?? 0) === 1 ? '' : 's'}</strong> await executive moderation.
+                </p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-blue-900">Patron Feedback Pending</p>
-              <p className="text-[11px] text-blue-700 font-light">
-                <strong>{stats?.pendingReviews ?? 0} client testimonial{(stats?.pendingReviews ?? 0) === 1 ? '' : 's'}</strong> await executive moderation.
-              </p>
-            </div>
-            <Link to="/admin/reviews">
+            <Link to="/admin/reviews" className="self-start sm:self-auto shrink-0">
               <Button size="sm" variant="outline" className="border-blue-300 text-blue-900 hover:bg-blue-100 text-xs">
                 Review
               </Button>

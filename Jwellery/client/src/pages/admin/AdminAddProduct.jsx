@@ -169,7 +169,7 @@ export default function AdminAddProduct() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* General Information */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 General Nomenclature
@@ -236,7 +236,7 @@ export default function AdminAddProduct() {
           </Card>
 
           {/* Pricing & Stock */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 Valuation & Vault Allocation
@@ -288,7 +288,7 @@ export default function AdminAddProduct() {
           </Card>
 
           {/* Classification & Metallurgy */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 Metallurgy & Gemmology Specifications
@@ -401,7 +401,7 @@ export default function AdminAddProduct() {
           </Card>
 
           {/* Visual Photography */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 Photography & Lookbook Visuals
@@ -421,7 +421,7 @@ export default function AdminAddProduct() {
                 />
               </div>
 
-              <div className="border-2 border-dashed border-[#DED3C4] rounded-2xl p-6 text-center hover:border-[#C5A059] transition-colors bg-amber-50/20">
+              <div className="border-2 border-dashed border-[#DED3C4] rounded-2xl p-4 sm:p-6 text-center hover:border-[#C5A059] transition-colors bg-amber-50/20">
                 <Upload size={24} className="text-[#8C6D2D] mx-auto mb-2" />
                 <p className="text-xs font-medium text-gray-800">Upload up to 6 jewellery images (JPEG, PNG, WebP)</p>
                 <input
@@ -429,7 +429,7 @@ export default function AdminAddProduct() {
                   multiple
                   accept="image/jpeg,image/jpg,image/png,image/webp"
                   onChange={handleImageChange}
-                  className="mt-2 text-xs text-[#756A63]"
+                  className="mt-3 w-full max-w-xs mx-auto text-xs text-[#756A63] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#1F1517] file:text-[#C5A059] cursor-pointer"
                 />
               </div>
 
@@ -459,7 +459,7 @@ export default function AdminAddProduct() {
           </Card>
 
           {/* Merchandising Badges */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 Merchandising Badges
@@ -489,7 +489,7 @@ export default function AdminAddProduct() {
           </Card>
 
           {/* Submit Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
             <Button
               type="button"
               variant="outline"

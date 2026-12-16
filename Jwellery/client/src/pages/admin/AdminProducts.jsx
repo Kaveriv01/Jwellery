@@ -136,7 +136,7 @@ export default function AdminProducts() {
               <select
                 value={selectedCategory}
                 onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
-                className="h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
+                className="flex-1 sm:flex-none min-w-0 h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
               >
                 <option value="">All Categories</option>
                 {categories.map((cat) => (
@@ -147,7 +147,7 @@ export default function AdminProducts() {
               <select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                className="h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
+                className="flex-1 sm:flex-none min-w-0 h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
               >
                 <option value="">All Status</option>
                 <option value="true">Active</option>
@@ -173,112 +173,188 @@ export default function AdminProducts() {
             </div>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Jewellery Piece</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Category & Material</TableHead>
-                    <TableHead>Stock</TableHead>
-                    <TableHead>Pricing</TableHead>
-                    <TableHead>Visibility</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {products.map((p) => (
-                    <TableRow key={p._id} className="hover:bg-amber-50/20">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-12 h-12 rounded-xl border border-[#DED3C4]/60">
-                            <AvatarImage src={p.images?.[0]?.url} alt={p.name} />
-                            <AvatarFallback className="bg-amber-50 text-[#8C6D2D] font-bold">TJ</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 max-w-[200px]">
-                            <p className="font-semibold text-gray-900 text-xs truncate">{p.name}</p>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              {p.isFeatured && <Badge variant="gold" className="text-[9px] px-1 py-0">Featured</Badge>}
-                              {p.isNewArrival && <Badge variant="secondary" className="text-[9px] px-1 py-0">New</Badge>}
-                            </div>
-                          </div>
+              {/* Mobile / Small Tablet Cards */}
+              <div className="md:hidden divide-y divide-[#DED3C4]/50">
+                {products.map((p) => (
+                  <div key={p._id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <Avatar className="w-14 h-14 rounded-xl border border-[#DED3C4]/60 shrink-0">
+                        <AvatarImage src={p.images?.[0]?.url} alt={p.name} />
+                        <AvatarFallback className="bg-amber-50 text-[#8C6D2D] font-bold">TJ</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-semibold text-gray-900 text-sm truncate">{p.name}</p>
+                          <button
+                            type="button"
+                            onClick={() => toggleMutation.mutate(p._id)}
+                            disabled={toggleMutation.isPending}
+                            className="shrink-0 cursor-pointer disabled:opacity-60"
+                          >
+                            {p.isActive ? (
+                              <Badge variant="success" className="text-[10px]">Active</Badge>
+                            ) : (
+                              <Badge variant="destructive" className="text-[10px]">Archived</Badge>
+                            )}
+                          </button>
                         </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-[11px] text-[#756A63]">
-                        {p.sku || '—'}
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-medium text-gray-800 text-xs">{p.category?.name || 'Uncategorized'}</p>
-                        <p className="text-[11px] text-[#756A63] font-light">
-                          {[p.purity, p.material].filter(Boolean).join(' · ') || 'Gold'}
+                        <p className="font-mono text-[11px] text-[#756A63] mt-0.5">{p.sku || '—'}</p>
+                        <p className="text-xs text-[#756A63] mt-1">
+                          {p.category?.name || 'Uncategorized'} · {[p.purity, p.material].filter(Boolean).join(' ') || 'Gold'}
                         </p>
-                      </TableCell>
-                      <TableCell>
-                        {p.stock <= 5 ? (
-                          <Badge variant="warning" className="text-[10px] font-bold">
-                            {p.stock} low stock
-                          </Badge>
-                        ) : (
-                          <span className="text-xs font-semibold text-gray-700">{p.stock} units</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-bold text-gray-900 text-xs">{formatPrice(p.discountPrice || p.price)}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-gray-900 text-sm">{formatPrice(p.discountPrice || p.price)}</span>
                         {p.discountPrice && (
-                          <p className="text-[10px] text-gray-400 line-through">{formatPrice(p.price)}</p>
+                          <span className="text-[11px] text-gray-400 line-through">{formatPrice(p.price)}</span>
                         )}
-                      </TableCell>
-                      <TableCell>
-                        <button
-                          type="button"
-                          onClick={() => toggleMutation.mutate(p._id)}
-                          disabled={toggleMutation.isPending}
-                          className="cursor-pointer disabled:opacity-60"
-                        >
-                          {p.isActive ? (
-                            <Badge variant="success" className="cursor-pointer hover:opacity-80">
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge variant="destructive" className="cursor-pointer hover:opacity-80">
-                              Archived
-                            </Badge>
-                          )}
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {p.isActive && (
-                            <Link to={`/products/${p.slug}`} target="_blank">
-                              <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on customer storefront">
-                                <Eye size={14} />
-                              </Button>
-                            </Link>
-                          )}
-                          <Link to={`/admin/products/${p._id}/edit`}>
-                            <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-[#C5A059]" title="Edit specifications">
-                              <Edit2 size={14} />
+                        {p.stock <= 5 ? (
+                          <Badge variant="warning" className="text-[10px] font-bold">{p.stock} low stock</Badge>
+                        ) : (
+                          <span className="text-[11px] text-gray-600">{p.stock} units</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {p.isActive && (
+                          <Link to={`/products/${p.slug}`} target="_blank">
+                            <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on storefront">
+                              <Eye size={15} />
                             </Button>
                           </Link>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-gray-400 hover:text-red-600"
-                            title="Delete piece"
-                            onClick={() => setDeleteTarget(p)}
-                          >
-                            <Trash2 size={14} />
+                        )}
+                        <Link to={`/admin/products/${p._id}/edit`}>
+                          <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-[#C5A059]" title="Edit">
+                            <Edit2 size={15} />
                           </Button>
-                        </div>
-                      </TableCell>
+                        </Link>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-gray-400 hover:text-red-600"
+                          title="Delete piece"
+                          onClick={() => setDeleteTarget(p)}
+                        >
+                          <Trash2 size={15} />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Jewellery Piece</TableHead>
+                      <TableHead>SKU</TableHead>
+                      <TableHead>Category & Material</TableHead>
+                      <TableHead>Stock</TableHead>
+                      <TableHead>Pricing</TableHead>
+                      <TableHead>Visibility</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((p) => (
+                      <TableRow key={p._id} className="hover:bg-amber-50/20">
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-12 h-12 rounded-xl border border-[#DED3C4]/60">
+                              <AvatarImage src={p.images?.[0]?.url} alt={p.name} />
+                              <AvatarFallback className="bg-amber-50 text-[#8C6D2D] font-bold">TJ</AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 max-w-[200px]">
+                              <p className="font-semibold text-gray-900 text-xs truncate">{p.name}</p>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                {p.isFeatured && <Badge variant="gold" className="text-[9px] px-1 py-0">Featured</Badge>}
+                                {p.isNewArrival && <Badge variant="secondary" className="text-[9px] px-1 py-0">New</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-[11px] text-[#756A63]">
+                          {p.sku || '—'}
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-medium text-gray-800 text-xs">{p.category?.name || 'Uncategorized'}</p>
+                          <p className="text-[11px] text-[#756A63] font-light">
+                            {[p.purity, p.material].filter(Boolean).join(' · ') || 'Gold'}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          {p.stock <= 5 ? (
+                            <Badge variant="warning" className="text-[10px] font-bold">
+                              {p.stock} low stock
+                            </Badge>
+                          ) : (
+                            <span className="text-xs font-semibold text-gray-700">{p.stock} units</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-bold text-gray-900 text-xs">{formatPrice(p.discountPrice || p.price)}</p>
+                          {p.discountPrice && (
+                            <p className="text-[10px] text-gray-400 line-through">{formatPrice(p.price)}</p>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <button
+                            type="button"
+                            onClick={() => toggleMutation.mutate(p._id)}
+                            disabled={toggleMutation.isPending}
+                            className="cursor-pointer disabled:opacity-60"
+                          >
+                            {p.isActive ? (
+                              <Badge variant="success" className="cursor-pointer hover:opacity-80">
+                                Active
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive" className="cursor-pointer hover:opacity-80">
+                                Archived
+                              </Badge>
+                            )}
+                          </button>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            {p.isActive && (
+                              <Link to={`/products/${p.slug}`} target="_blank">
+                                <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on customer storefront">
+                                  <Eye size={14} />
+                                </Button>
+                              </Link>
+                            )}
+                            <Link to={`/admin/products/${p._id}/edit`}>
+                              <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-[#C5A059]" title="Edit specifications">
+                                <Edit2 size={14} />
+                              </Button>
+                            </Link>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-gray-400 hover:text-red-600"
+                              title="Delete piece"
+                              onClick={() => setDeleteTarget(p)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
 
               {/* Pagination */}
               {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[#DED3C4]/60 px-6 py-3.5 bg-gray-50/50">
+                <div className="flex items-center justify-between border-t border-[#DED3C4]/60 px-4 sm:px-6 py-3.5 bg-gray-50/50">
                   <Button
                     variant="outline"
                     size="sm"
@@ -309,7 +385,7 @@ export default function AdminProducts() {
 
       {/* Delete Confirmation Modal */}
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deleteMutation.isPending) setDeleteTarget(null); }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-[92vw] sm:max-w-md rounded-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2.5 text-red-400">
               <AlertTriangle size={18} />

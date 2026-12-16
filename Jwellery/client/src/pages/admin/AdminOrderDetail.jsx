@@ -1,14 +1,16 @@
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, MapPin, CreditCard, Shield, Clock, Phone, User, Package, Truck } from 'lucide-react';
+import { ArrowLeft, MapPin, CreditCard, Phone, Package, Truck } from 'lucide-react';
 import { orderService } from '../../services/orderService';
-import { formatPrice, formatDate } from '../../lib/utils';
+import { formatPrice, formatDate, getErrorMessage } from '../../lib/utils';
 import { ORDER_STATUSES } from '../../constants';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -16,22 +18,34 @@ export default function AdminOrderDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [trackingInput, setTrackingInput] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-order', id],
     queryFn: () => orderService.getAdminOrderById(id).then((r) => r.data),
   });
 
+  const order = data?.order;
+
+  useEffect(() => {
+    if (order?.trackingNumber) {
+      setTrackingInput(order.trackingNumber);
+    }
+  }, [order?.trackingNumber]);
+
   const updateStatusMutation = useMutation({
-    mutationFn: ({ status, note }) => orderService.updateStatus(id, { status, note }),
+    mutationFn: ({ status, note, trackingNumber }) =>
+      orderService.updateStatus(id, { status, note, trackingNumber }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['admin-order', id]);
+      queryClient.invalidateQueries({ queryKey: ['admin-order', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['recent-orders-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['order-status-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       toast.success(res?.data?.message || 'Order status updated.');
     },
-    onError: () => toast.error('Failed to update status.'),
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to update status.'),
   });
-
-  const order = data?.order;
 
   if (isLoading) {
     return (
@@ -55,7 +69,21 @@ export default function AdminOrderDetail() {
   }
 
   const handleStatusChange = (e) => {
-    updateStatusMutation.mutate({ status: e.target.value, note: 'Status updated by Atelier Executive' });
+    updateStatusMutation.mutate({
+      status: e.target.value,
+      note: 'Status updated by Atelier Executive',
+      trackingNumber: trackingInput.trim() || undefined,
+    });
+  };
+
+  const handleSaveTracking = (e) => {
+    e.preventDefault();
+    if (!trackingInput.trim()) return;
+    updateStatusMutation.mutate({
+      status: order.status,
+      note: `Tracking updated to ${trackingInput.trim()}`,
+      trackingNumber: trackingInput.trim(),
+    });
   };
 
   const getOrderStatusBadge = (orderStatus) => {
@@ -104,12 +132,13 @@ export default function AdminOrderDetail() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <span className="text-xs text-[#756A63] font-medium">Update Status:</span>
             <select
               value={order.status}
               onChange={handleStatusChange}
-              className="h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs font-semibold text-gray-900 outline-none focus:border-[#C5A059] shadow-xs cursor-pointer"
+              disabled={updateStatusMutation.isPending}
+              className="w-full sm:w-auto h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs font-semibold text-gray-900 outline-none focus:border-[#C5A059] shadow-xs cursor-pointer disabled:opacity-60"
             >
               {ORDER_STATUSES.map((s) => (
                 <option key={s} value={s}>{s.toUpperCase()}</option>
@@ -177,9 +206,24 @@ export default function AdminOrderDetail() {
                   <span className="text-[#756A63]">Courier Partner</span>
                   <span className="font-semibold text-gray-900">BlueDart Apex / Sequel Vault</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2 border-b border-gray-100">
                   <span className="text-[#756A63]">Consignment Tracking Number</span>
-                  <span className="font-mono font-semibold text-[#8C6D2D]">{order.trackingNumber || 'TRN-882190'}</span>
+                  <form onSubmit={handleSaveTracking} className="flex items-center gap-2">
+                    <Input
+                      value={trackingInput}
+                      onChange={(e) => setTrackingInput(e.target.value)}
+                      placeholder="TRN-882190"
+                      className="h-8 w-36 font-mono text-xs rounded-lg border-[#DED3C4]"
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={updateStatusMutation.isPending}
+                      className="h-8 px-3 bg-[#1F1517] text-[#C5A059] text-xs rounded-lg cursor-pointer"
+                    >
+                      Save
+                    </Button>
+                  </form>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span className="text-[#756A63]">Transit Insurance</span>

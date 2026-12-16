@@ -45,6 +45,6 @@ services:
       - key: EMAIL_FROM
         value: Jwellery <noreply@jwellery.com>
       - key: CLIENT_URL
-        value: https://jwellery.vercel.app
+        value: https://tarini.vercel.app
       - key: COOKIE_EXPIRE
         value: 7

@@ -1,22 +1,33 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Plus, Trash2, Edit2, Upload, FolderOpen } from 'lucide-react';
+import { Trash2, Edit2, Upload, FolderOpen, AlertTriangle } from 'lucide-react';
 import { categoryService } from '../../services/otherServices';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function AdminCategories() {
   const queryClient = useQueryClient();
   const [editingCategory, setEditingCategory] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [filePreview, setFilePreview] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-categories'],
@@ -25,11 +36,21 @@ export default function AdminCategories() {
 
   const categories = data?.categories || [];
 
+  useEffect(() => {
+    return () => {
+      if (filePreview) URL.revokeObjectURL(filePreview);
+    };
+  }, [filePreview]);
+
+  const invalidateCategories = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+    queryClient.invalidateQueries({ queryKey: ['categories'] });
+  };
+
   const createMutation = useMutation({
     mutationFn: (formData) => categoryService.create(formData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      invalidateCategories();
       toast.success('Category created successfully!');
       resetForm();
     },
@@ -39,8 +60,7 @@ export default function AdminCategories() {
   const updateMutation = useMutation({
     mutationFn: ({ id, formData }) => categoryService.update(id, formData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      invalidateCategories();
       toast.success('Category updated successfully!');
       resetForm();
     },
@@ -50,8 +70,8 @@ export default function AdminCategories() {
   const deleteMutation = useMutation({
     mutationFn: (id) => categoryService.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      invalidateCategories();
+      setDeleteTarget(null);
       toast.success('Category deleted.');
     },
     onError: (err) => toast.error(getErrorMessage(err) || 'Failed to delete category.'),
@@ -62,6 +82,9 @@ export default function AdminCategories() {
     setName('');
     setDescription('');
     setImageUrl('');
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setImageFile(null);
+    setFilePreview('');
   };
 
   const handleEdit = (cat) => {
@@ -69,6 +92,17 @@ export default function AdminCategories() {
     setName(cat.name);
     setDescription(cat.description || '');
     setImageUrl(cat.image?.url || '');
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setImageFile(null);
+    setFilePreview('');
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setImageFile(file);
+    setFilePreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = (e) => {
@@ -78,22 +112,19 @@ export default function AdminCategories() {
       return;
     }
 
-    const payload = {
-      name,
-      description,
-      imageUrl: imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=500'
-    };
+    const fd = new FormData();
+    fd.append('name', name.trim());
+    fd.append('description', description.trim());
+    if (imageFile) {
+      fd.append('image', imageFile);
+    } else if (imageUrl.trim()) {
+      fd.append('imageUrl', imageUrl.trim());
+    }
 
     if (editingCategory) {
-      updateMutation.mutate({ id: editingCategory._id, formData: payload });
+      updateMutation.mutate({ id: editingCategory._id, formData: fd });
     } else {
-      createMutation.mutate(payload);
-    }
-  };
-
-  const handleDelete = (id, catName) => {
-    if (window.confirm(`Delete the "${catName}" category?`)) {
-      deleteMutation.mutate(id);
+      createMutation.mutate(fd);
     }
   };
 
@@ -104,7 +135,7 @@ export default function AdminCategories() {
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
               Jewellery Collections & Categories
             </h1>
@@ -119,8 +150,8 @@ export default function AdminCategories() {
 
         {/* 2-Column Layout: Form on Left, Category Grid on Right */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form Card using shadcn Card */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs h-fit">
+          {/* Form Card */}
+          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs h-fit">
             <CardHeader className="p-0 mb-4">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
                 {editingCategory ? 'Edit Collection' : 'Create New Collection'}
@@ -132,7 +163,7 @@ export default function AdminCategories() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="cat-name" className="text-xs font-semibold text-gray-800">
-                  Category Name
+                  Category Name *
                 </Label>
                 <Input
                   id="cat-name"
@@ -160,7 +191,7 @@ export default function AdminCategories() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="cat-img" className="text-xs font-semibold text-gray-800">
-                  Showcase Image URL
+                  Showcase Image URL (Optional)
                 </Label>
                 <Input
                   id="cat-img"
@@ -171,13 +202,26 @@ export default function AdminCategories() {
                 />
               </div>
 
-              {imageUrl && (
+              <div className="space-y-1.5">
+                <Label htmlFor="cat-file" className="text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                  <Upload size={13} className="text-[#8C6D2D]" /> Or Upload Image File
+                </Label>
+                <input
+                  id="cat-file"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  className="w-full text-xs text-[#756A63] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#1F1517] file:text-[#C5A059] cursor-pointer"
+                />
+              </div>
+
+              {(filePreview || imageUrl) && (
                 <div className="w-full h-32 rounded-xl overflow-hidden border border-[#DED3C4]">
-                  <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                  <img src={filePreview || imageUrl} alt="Preview" className="w-full h-full object-cover" />
                 </div>
               )}
 
-              <div className="pt-2 flex items-center gap-2">
+              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <Button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
@@ -202,55 +246,106 @@ export default function AdminCategories() {
           {/* Existing Categories Cards on Right */}
           <div className="lg:col-span-2 space-y-4">
             <h2 className="font-serif text-lg text-gray-900 font-normal">Active Collections</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {categories.map((cat) => (
-                <Card key={cat._id} className="border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs hover:border-[#C5A059]/60 transition-all group flex flex-col justify-between">
-                  <div className="relative h-40 overflow-hidden bg-gray-100">
-                    <img
-                      src={cat.image?.url || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=500'}
-                      alt={cat.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <p className="font-serif text-lg font-light">{cat.name}</p>
-                      <p className="text-[10px] text-white/70 font-mono">/category/{cat.slug}</p>
-                    </div>
-                  </div>
-                  <CardContent className="p-4 space-y-2">
-                    <p className="text-xs text-[#756A63] line-clamp-2 font-light">
-                      {cat.description || 'Curated luxury collection crafted in hallmarked gold.'}
-                    </p>
-                    <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                      <Badge variant="gold" className="text-[9px]">
-                        Active Collection
-                      </Badge>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => handleEdit(cat)}
-                          className="text-[#8C6D2D] hover:bg-amber-50"
-                        >
-                          <Edit2 size={13} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => handleDelete(cat._id, cat.name)}
-                          className="text-gray-400 hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 size={13} />
-                        </Button>
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="skeleton h-56 rounded-2xl animate-pulse" />
+                ))}
+              </div>
+            ) : categories.length === 0 ? (
+              <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-12 text-center">
+                <FolderOpen size={36} className="text-[#C5A059]/40 mx-auto mb-2" />
+                <p className="text-sm font-medium text-gray-900">No collections created yet</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {categories.map((cat) => (
+                  <Card key={cat._id} className="border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs hover:border-[#C5A059]/60 transition-all group flex flex-col justify-between">
+                    <div className="relative h-40 overflow-hidden bg-gray-100">
+                      <img
+                        src={cat.image?.url || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=500'}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      <div className="absolute bottom-3 left-3 right-3 text-white">
+                        <p className="font-serif text-lg font-light">{cat.name}</p>
+                        <p className="text-[10px] text-white/70 font-mono">/category/{cat.slug}</p>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    <CardContent className="p-4 space-y-2">
+                      <p className="text-xs text-[#756A63] line-clamp-2 font-light">
+                        {cat.description || 'Curated luxury collection crafted in hallmarked gold.'}
+                      </p>
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                        <Badge variant="gold" className="text-[9px]">
+                          {cat.productCount ?? 0} Pieces
+                        </Badge>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleEdit(cat)}
+                            className="text-[#8C6D2D] hover:bg-amber-50"
+                            title="Edit collection"
+                          >
+                            <Edit2 size={13} />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteTarget(cat)}
+                            className="text-gray-400 hover:text-red-600 hover:bg-red-50"
+                            title="Delete collection"
+                          >
+                            <Trash2 size={13} />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Delete Category Confirmation */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deleteMutation.isPending) setDeleteTarget(null); }}>
+        <DialogContent className="w-[92vw] sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-red-400">
+              <AlertTriangle size={18} />
+              <DialogTitle>Delete Collection</DialogTitle>
+            </div>
+            <DialogDescription className="pt-2 text-xs text-[#D8CCC2]">
+              Delete the <span className="font-semibold text-[#F3E7C4]">"{deleteTarget?.name}"</span> collection? Collections with existing products cannot be deleted until their products are reassigned.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteMutation.isPending}
+              onClick={() => setDeleteTarget(null)}
+              className="border-white/20 text-white hover:bg-white/10 text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate(deleteTarget._id)}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              {deleteMutation.isPending ? 'Deleting...' : 'Delete Collection'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

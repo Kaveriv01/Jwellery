@@ -38,7 +38,7 @@ export default function AdminLayout() {
   )?.label || 'Administration Suite';
 
   return (
-    <div className="flex h-screen bg-[#FBF9F5] overflow-hidden font-sans">
+    <div className="flex h-[100dvh] bg-[#FBF9F5] overflow-hidden font-sans">
       {/* ── Mobile overlay ───────────────────────────────────────────── */}
       <AnimatePresence>
         {sidebarOpen && (
@@ -54,7 +54,7 @@ export default function AdminLayout() {
 
       {/* ── Sidebar ──────────────────────────────────────────────────── */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-[#160B0E] border-r border-[#C5A059]/25 flex flex-col transition-transform duration-300 shadow-2xl ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] lg:w-72 bg-[#160B0E] border-r border-[#C5A059]/25 flex flex-col transition-transform duration-300 shadow-2xl ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -163,21 +163,21 @@ export default function AdminLayout() {
       {/* ── Main Workspace ─────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white border-b border-[#E8DED1] px-5 lg:px-8 py-3.5 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
+        <header className="bg-white border-b border-[#E8DED1] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
-              className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
+              className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors shrink-0"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
             >
               <Menu size={20} />
             </button>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-serif font-semibold text-gray-900 tracking-wide">
+                <h1 className="text-sm sm:text-lg font-serif font-semibold text-gray-900 tracking-wide truncate">
                   {currentPage}
                 </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   <ShieldCheck size={11} /> Live Backend
                 </span>
               </div>
@@ -188,10 +188,10 @@ export default function AdminLayout() {
           </div>
 
           {/* Quick Header Actions */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/admin/products/new"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] hover:text-[#F3E7C4] text-xs font-semibold tracking-wider uppercase transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] hover:text-[#F3E7C4] text-xs font-semibold tracking-wider uppercase transition-all shadow-sm"
             >
               <PlusCircle size={14} />
               <span className="hidden sm:inline">Add Product</span>
@@ -199,7 +199,7 @@ export default function AdminLayout() {
 
             <Link
               to="/"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3EDE4] text-[#1F1517] border border-[#DED3C4] text-xs font-medium tracking-wide transition-all shadow-xs"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3EDE4] text-[#1F1517] border border-[#DED3C4] text-xs font-medium tracking-wide transition-all shadow-xs"
               title="Return to Customer Storefront"
             >
               <ExternalLink size={13} className="text-[#C5A059]" />
@@ -209,7 +209,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Dynamic Page Outlet */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#FAF8F5]">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 lg:p-8 bg-[#FAF8F5]">
           <Outlet />
         </main>
       </div>
