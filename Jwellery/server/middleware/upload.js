@@ -1,8 +1,14 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
+
+const getUploadsRoot = () =>
+  process.env.VERCEL
+    ? path.join(os.tmpdir(), 'jwellery-uploads')
+    : path.join(__dirname, '..', 'uploads');
 
 const hasCloudinaryConfig = () => {
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
@@ -36,13 +42,16 @@ const createStorage = (folder, formats = ['jpg', 'jpeg', 'png', 'webp']) => {
     });
   }
 
-  const uploadDir = path.join(__dirname, '..', 'uploads', folder);
-  fs.mkdirSync(uploadDir, { recursive: true });
+  const uploadDir = path.join(getUploadsRoot(), folder);
 
   return multer.diskStorage({
     destination: (_req, _file, cb) => {
-      fs.mkdirSync(uploadDir, { recursive: true });
-      cb(null, uploadDir);
+      try {
+        fs.mkdirSync(uploadDir, { recursive: true });
+        cb(null, uploadDir);
+      } catch (err) {
+        cb(err);
+      }
     },
     filename: (_req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
@@ -128,7 +137,7 @@ exports.deleteCloudinaryImage = async (publicId) => {
   }
   if (publicId.startsWith('local:')) {
     const relPath = publicId.replace(/^local:/, '');
-    const fullPath = path.join(__dirname, '..', 'uploads', relPath);
+    const fullPath = path.join(getUploadsRoot(), relPath);
     try {
       if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
     } catch (error) {

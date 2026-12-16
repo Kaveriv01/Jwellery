@@ -10,7 +10,12 @@ const PORT = process.env.PORT || 5000;
  * Any unhandled rejection from DB connection will terminate the process.
  */
 const startServer = async () => {
-  await connectDB();
+  try {
+    await connectDB();
+  } catch (err) {
+    console.error(`Startup aborted due to DB error: ${err.message}`);
+    process.exit(1);
+  }
 
   const server = app.listen(PORT, () => {
     console.log(`\n💎 Jwellery Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);

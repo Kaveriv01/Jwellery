@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const mongoSanitize = require('express-mongo-sanitize');
 const xss = require('xss-clean');
+const os = require('os');
 const path = require('path');
 
 // Route imports
@@ -25,6 +26,9 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
+
+// Trust first proxy (required for express-rate-limit behind Vercel / Render)
+app.set('trust proxy', 1);
 
 // ── Security Middleware ────────────────────────────────────────────────────────
 app.use(
@@ -53,7 +57,7 @@ app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no Origin header (curl, server-to-server, mobile apps)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
         return callback(null, true);
       }
       return callback(new Error(`CORS blocked origin: ${origin}`));
@@ -82,7 +86,10 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // ── Static Files ───────────────────────────────────────────────────────────────
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+const uploadsPath = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'jwellery-uploads')
+  : path.join(__dirname, 'uploads');
+app.use('/uploads', express.static(uploadsPath));
 
 // ── Health Check ───────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
