@@ -141,7 +141,7 @@ export default function AdminAddProduct() {
 
   return (
     <>
-      <Helmet><title>Add New Jewellery Piece — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Add New Jewellery Piece — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-4xl mx-auto">
         <Button

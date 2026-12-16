@@ -72,7 +72,7 @@ export default function AdminLayout() {
                   TARINI
                 </p>
                 <p className="text-[#C5A059] text-[8.5px] tracking-[0.3em] uppercase font-semibold mt-1">
-                  ADMIN SUITE
+                  ADMIN
                 </p>
               </div>
             </Link>

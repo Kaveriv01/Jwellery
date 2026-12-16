@@ -126,7 +126,7 @@ export default function AdminCoupons() {
 
   return (
     <>
-      <Helmet><title>Privilege Vouchers & Codes — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Privilege Vouchers & Codes — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}

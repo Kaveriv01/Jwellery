@@ -63,7 +63,7 @@ export default function AdminCustomers() {
 
   return (
     <>
-      <Helmet><title>VIP Patron Directory — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>VIP Patron Directory — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}

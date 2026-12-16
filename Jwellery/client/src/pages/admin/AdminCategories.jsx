@@ -130,7 +130,7 @@ export default function AdminCategories() {
 
   return (
     <>
-      <Helmet><title>Collections & Categories — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Collections & Categories — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}

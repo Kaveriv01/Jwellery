@@ -104,7 +104,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <Helmet><title>Dashboard — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Dashboard — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Welcome Banner */}
@@ -113,7 +113,7 @@ export default function AdminDashboard() {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[#C5A059] text-xs font-semibold tracking-widest uppercase">
-                  TARINI ATELIER
+                  TARINI ADMIN
                 </span>
                 <Badge variant="gold" className="bg-[#C5A059]/20 text-[#F3E7C4] border-[#C5A059]/40">
                   LIVE VAULT

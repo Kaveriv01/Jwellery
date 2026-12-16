@@ -105,7 +105,7 @@ export default function AdminOrderDetail() {
 
   return (
     <>
-      <Helmet><title>Order #{order.orderNumber} — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Order #{order.orderNumber} — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-5xl mx-auto">
         {/* Navigation Breadcrumb */}

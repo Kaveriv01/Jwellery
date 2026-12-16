@@ -195,7 +195,7 @@ export default function AdminEditProduct() {
 
   return (
     <>
-      <Helmet><title>Edit {product?.name || 'Piece'} — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Edit {product?.name || 'Piece'} — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-4xl mx-auto">
         <Button

@@ -26,7 +26,7 @@ export default function AdminAnalytics() {
 
   return (
     <>
-      <Helmet><title>Financial & Category Analytics — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Financial & Category Analytics — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header */}

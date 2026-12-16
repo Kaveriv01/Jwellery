@@ -93,7 +93,7 @@ export default function AdminProducts() {
 
   return (
     <>
-      <Helmet><title>Vault Inventory — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Vault Inventory — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header with Title and Add Button */}

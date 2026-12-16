@@ -49,7 +49,7 @@ export default function AdminOrders() {
 
   return (
     <>
-      <Helmet><title>Order Pipeline — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Order Pipeline — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Page Title */}

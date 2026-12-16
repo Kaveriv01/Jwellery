@@ -73,7 +73,7 @@ export default function AdminReviews() {
 
   return (
     <>
-      <Helmet><title>Client Testimonials Moderation — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Client Testimonials Moderation — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}

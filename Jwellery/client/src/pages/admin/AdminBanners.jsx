@@ -163,7 +163,7 @@ export default function AdminBanners() {
 
   return (
     <>
-      <Helmet><title>Editorial Banners & Highlights — Admin Suite | Tarini</title></Helmet>
+      <Helmet><title>Editorial Banners & Highlights — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Title */}
