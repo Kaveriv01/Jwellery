@@ -17,7 +17,7 @@ const connectDB = async () => {
 
   global.__tariniMongoPromise = (async () => {
     try {
-      let mongoUri = (process.env.MONGO_URI || '').trim();
+      let mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim();
       const isPlaceholder =
         !mongoUri ||
         mongoUri.includes('<username>') ||
