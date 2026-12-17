@@ -3,27 +3,42 @@ import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('tarini_user');
-      if (!stored) return null;
-      const parsed = JSON.parse(stored);
-      // Discard legacy offline demo user objects
-      if (parsed?.isDemo) {
-        localStorage.removeItem('tarini_user');
-        sessionStorage.removeItem('accessToken');
-        return null;
-      }
-      return parsed;
-    } catch {
+function readStoredUser() {
+  try {
+    const stored = localStorage.getItem('tarini_user');
+    if (!stored) return null;
+    const parsed = JSON.parse(stored);
+    if (parsed?.isDemo) {
+      localStorage.removeItem('tarini_user');
+      sessionStorage.removeItem('accessToken');
       return null;
     }
-  });
-  const [loading, setLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
-  /** Verify current session with the backend API on app mount */
+export const AuthProvider = ({ children }) => {
+  const [initialAuth] = useState(() => {
+    const cachedUser = readStoredUser();
+    const hasToken =
+      typeof window !== 'undefined' && Boolean(sessionStorage.getItem('accessToken'));
+    return {
+      user: cachedUser,
+      hasSessionHint: Boolean(cachedUser || hasToken),
+      hasToken,
+    };
+  });
+
+  const [user, setUser] = useState(initialAuth.user);
+  // Only block rendering when a cached user exists without an in-tab accessToken (e.g. cookie-based new tab)
+  const [loading, setLoading] = useState(() => Boolean(initialAuth.user && !initialAuth.hasToken));
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => Boolean(initialAuth.user && initialAuth.hasToken)
+  );
+
+  /** Verify current session with the backend API */
   const fetchUser = useCallback(async () => {
     try {
       const { data } = await authService.getMe();
@@ -47,13 +62,16 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    fetchUser();
-  }, [fetchUser]);
+    if (initialAuth.hasSessionHint) {
+      fetchUser();
+    }
+  }, [fetchUser, initialAuth.hasSessionHint]);
 
   const login = useCallback(async (credentials) => {
     const { data } = await authService.login(credentials);
     setUser(data.user);
     setIsAuthenticated(true);
+    setLoading(false);
     if (data.accessToken) {
       sessionStorage.setItem('accessToken', data.accessToken);
     }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Gem, Mail, Lock, User, Phone, CheckCircle2 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../../context/AuthContext';
+import { authService } from '../../services/authService';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,10 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    authService.warmup().catch(() => {});
+  }, []);
 
   const {
     register,

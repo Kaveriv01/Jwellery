@@ -50,18 +50,23 @@ const connectDB = async () => {
         );
       }
 
+      const connectOptions = {
+        serverSelectionTimeoutMS: 8000,
+        connectTimeoutMS: 8000,
+        socketTimeoutMS: 30000,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        maxIdleTimeMS: 60000,
+      };
+
       let conn;
       try {
-        conn = await mongoose.connect(mongoUri, {
-          serverSelectionTimeoutMS: 10000,
-        });
+        conn = await mongoose.connect(mongoUri, connectOptions);
       } catch (connectErr) {
         if (connectErr.message && connectErr.message.includes('querySrv')) {
           const dns = require('dns');
           dns.setServers(['8.8.8.8', '1.1.1.1']);
-          conn = await mongoose.connect(mongoUri, {
-            serverSelectionTimeoutMS: 10000,
-          });
+          conn = await mongoose.connect(mongoUri, connectOptions);
         } else {
           throw connectErr;
         }

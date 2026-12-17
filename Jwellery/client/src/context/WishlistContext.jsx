@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { wishlistService } from '../services/cartService';
 import { useAuth } from './AuthContext';
@@ -8,14 +9,18 @@ import { openCartDrawer } from '../components/cart/CartDrawer';
 
 const WishlistContext = createContext(null);
 
+const NON_STORE_PREFIXES = ['/admin', '/login', '/register', '/verify-otp', '/forgot-password', '/reset-password'];
+
 export const WishlistProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
+  const isNonStoreRoute = NON_STORE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   const { data: wishlistData } = useQuery({
     queryKey: ['wishlist'],
     queryFn: () => wishlistService.getWishlist().then((res) => res.data),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isNonStoreRoute,
     staleTime: 60_000,
   });
 

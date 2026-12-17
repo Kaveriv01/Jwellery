@@ -1,6 +1,7 @@
 import api from './api';
 
 export const authService = {
+  warmup: () => api.get('/health'),
   register: (data) => api.post('/auth/register', data),
   verifyOTP: (data) => api.post('/auth/verify-otp', data),
   resendOTP: (data) => api.post('/auth/resend-otp', data),

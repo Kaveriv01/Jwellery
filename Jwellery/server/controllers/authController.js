@@ -1,7 +1,9 @@
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Cart = require('../models/Cart');
 const Wishlist = require('../models/Wishlist');
+const { primeAuthCache, invalidateAuthCache } = require('../middleware/auth');
 const {
   generateAccessToken,
   generateRefreshToken,
@@ -55,9 +57,11 @@ exports.register = async (req, res, next) => {
       isEmailVerified: !emailEnabled,
     });
 
-    // Create empty cart and wishlist for new user
-    await Cart.create({ user: user._id, items: [] });
-    await Wishlist.create({ user: user._id, items: [] });
+    // Create empty cart and wishlist in parallel for new user
+    await Promise.all([
+      Cart.create({ user: user._id, items: [] }),
+      Wishlist.create({ user: user._id, items: [] }),
+    ]);
 
     if (emailEnabled) {
       const otp = user.generateOTP();
@@ -86,12 +90,14 @@ exports.register = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     setTokenCookies(res, accessToken, refreshToken);
+    const authUser = formatAuthUser(user);
+    primeAuthCache(authUser);
 
     res.status(201).json({
       success: true,
       requiresVerification: false,
       message: 'Account created successfully.',
-      user: formatAuthUser(user),
+      user: authUser,
       accessToken,
     });
   } catch (error) {
@@ -182,9 +188,12 @@ exports.login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
 
-    const user = await User.findOne({ email }).select('+password +refreshToken');
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail })
+      .select('_id name email phone avatar role isActive isEmailVerified password')
+      .lean();
 
-    if (!user || !(await user.comparePassword(password))) {
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
@@ -192,32 +201,31 @@ exports.login = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Account deactivated. Contact support.' });
     }
 
-    // If user's email was not verified previously, mark it verified automatically
-    if (!user.isEmailVerified) {
-      user.isEmailVerified = true;
-    }
-
     const accessToken = generateAccessToken(user._id, user.role);
     const refreshToken = generateRefreshToken(user._id);
 
-    user.lastLogin = Date.now();
-    user.refreshToken = refreshToken;
-    await user.save({ validateBeforeSave: false });
+    const updates = {
+      lastLogin: new Date(),
+      refreshToken,
+      ...(user.isEmailVerified ? {} : { isEmailVerified: true }),
+    };
 
+    // Transparently upgrade legacy cost >= 11 hashes to cost 10 so future logins are ~4x faster
+    const costMatch = /^\$2[aby]\$(\d+)\$/.exec(user.password);
+    if (costMatch && Number(costMatch[1]) > 10) {
+      updates.password = await bcrypt.hash(password, 10);
+    }
+
+    await User.updateOne({ _id: user._id }, { $set: updates });
+
+    const authUser = formatAuthUser({ ...user, isEmailVerified: true });
+    primeAuthCache({ ...authUser, isActive: user.isActive });
     setTokenCookies(res, accessToken, refreshToken);
 
     res.status(200).json({
       success: true,
       message: 'Login successful!',
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        avatar: user.avatar,
-        role: user.role,
-        isEmailVerified: user.isEmailVerified,
-      },
+      user: authUser,
       accessToken,
     });
   } catch (error) {
@@ -228,8 +236,8 @@ exports.login = async (req, res, next) => {
 // ── Logout ─────────────────────────────────────────────────────────────────────
 exports.logout = async (req, res, next) => {
   try {
-    // Clear refresh token from DB
-    await User.findByIdAndUpdate(req.user._id, { refreshToken: null });
+    await User.updateOne({ _id: req.user._id }, { $set: { refreshToken: null } });
+    invalidateAuthCache(req.user._id);
     clearTokenCookies(res);
 
     res.status(200).json({ success: true, message: 'Logged out successfully.' });
@@ -331,6 +339,7 @@ exports.resetPassword = async (req, res, next) => {
     user.resetPasswordExpire = undefined;
     user.refreshToken = undefined; // Invalidate all sessions
     await user.save();
+    invalidateAuthCache(user._id);
 
     clearTokenCookies(res);
 
@@ -343,12 +352,18 @@ exports.resetPassword = async (req, res, next) => {
 // ── Get Current User ───────────────────────────────────────────────────────────
 exports.getMe = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id).populate({
-      path: 'recentlyViewed.product',
-      select: 'name slug images price discountPrice',
-    });
+    if (req.query.include === 'recentlyViewed') {
+      const user = await User.findById(req.user._id)
+        .select('-password -refreshToken')
+        .populate({
+          path: 'recentlyViewed.product',
+          select: 'name slug images price discountPrice',
+        })
+        .lean();
+      return res.status(200).json({ success: true, user });
+    }
 
-    res.status(200).json({ success: true, user });
+    res.status(200).json({ success: true, user: req.user });
   } catch (error) {
     next(error);
   }
@@ -367,6 +382,7 @@ exports.changePassword = async (req, res, next) => {
     user.password = newPassword;
     user.refreshToken = undefined; // Log out all other sessions
     await user.save();
+    invalidateAuthCache(user._id);
 
     clearTokenCookies(res);
 

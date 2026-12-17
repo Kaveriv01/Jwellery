@@ -1,6 +1,45 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+// Short-lived in-memory user cache to avoid redundant Atlas round-trips across parallel API calls
+const AUTH_CACHE_TTL_MS = 15 * 1000;
+const authUserCache = new Map();
+
+const getCachedUser = (userId) => {
+  const entry = authUserCache.get(String(userId));
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    authUserCache.delete(String(userId));
+    return null;
+  }
+  return entry.user;
+};
+
+exports.primeAuthCache = (user) => {
+  if (!user?._id) return;
+  if (authUserCache.size > 1000) {
+    authUserCache.clear();
+  }
+  authUserCache.set(String(user._id), {
+    user: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      avatar: user.avatar,
+      role: user.role,
+      isActive: user.isActive !== false,
+      isEmailVerified: Boolean(user.isEmailVerified),
+    },
+    expiresAt: Date.now() + AUTH_CACHE_TTL_MS,
+  });
+};
+
+exports.invalidateAuthCache = (userId) => {
+  if (!userId) return;
+  authUserCache.delete(String(userId));
+};
+
 /**
  * Protect routes — verifies the JWT access token from HTTP-only cookie or
  * Authorization header (Bearer token). Attaches the user to req.user.
@@ -31,8 +70,16 @@ exports.protect = async (req, res, next) => {
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Attach user to request (exclude sensitive fields)
-    const user = await User.findById(decoded.id).select('-password -refreshToken');
+    let user = getCachedUser(decoded.id);
+    if (!user) {
+      user = await User.findById(decoded.id)
+        .select('_id name email phone avatar role isActive isEmailVerified')
+        .lean();
+      if (user) {
+        exports.primeAuthCache(user);
+      }
+    }
+
     if (!user) {
       return res.status(401).json({
         success: false,

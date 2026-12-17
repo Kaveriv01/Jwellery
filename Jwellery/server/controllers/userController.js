@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const Address = require('../models/Address');
 const Notification = require('../models/Notification');
 const { deleteCloudinaryImage } = require('../middleware/upload');
+const { invalidateAuthCache } = require('../middleware/auth');
 
 // ── Update Profile ─────────────────────────────────────────────────────────────
 exports.updateProfile = async (req, res, next) => {
@@ -209,6 +210,7 @@ exports.toggleUserStatus = async (req, res, next) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
     user.isActive = !user.isActive;
     await user.save({ validateBeforeSave: false });
+    invalidateAuthCache(req.params.id);
     res.status(200).json({ success: true, message: `User ${user.isActive ? 'activated' : 'deactivated'}.`, isActive: user.isActive });
   } catch (error) { next(error); }
 };
@@ -218,6 +220,7 @@ exports.deleteUser = async (req, res, next) => {
   try {
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    invalidateAuthCache(req.params.id);
     res.status(200).json({ success: true, message: 'User deleted.' });
   } catch (error) { next(error); }
 };

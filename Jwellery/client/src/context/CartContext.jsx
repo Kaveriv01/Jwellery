@@ -1,21 +1,25 @@
-import { createContext, useContext, useCallback } from 'react';
+import { createContext, useContext } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cartService } from '../services/cartService';
-import { useAuth } from './AuthContext';
 import { toast } from 'sonner';
 import { getErrorMessage } from '../lib/utils';
 import { openCartDrawer } from '../components/cart/CartDrawer';
 
 const CartContext = createContext(null);
 
-export const CartProvider = ({ children }) => {
-  const { isAuthenticated } = useAuth();
-  const queryClient = useQueryClient();
+const NON_STORE_PREFIXES = ['/admin', '/login', '/register', '/verify-otp', '/forgot-password', '/reset-password'];
 
-  /** Fetch cart only when authenticated */
+export const CartProvider = ({ children }) => {
+  const { pathname } = useLocation();
+  const queryClient = useQueryClient();
+  const isNonStoreRoute = NON_STORE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+  /** Fetch cart only on storefront routes to avoid competing with login/admin calls */
   const { data: cartData, isLoading } = useQuery({
     queryKey: ['cart'],
     queryFn: () => cartService.getCart().then((res) => res.data),
+    enabled: !isNonStoreRoute,
     staleTime: 30_000,
   });
 
