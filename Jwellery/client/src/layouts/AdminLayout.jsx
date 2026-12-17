@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -19,6 +19,8 @@ import {
   PanelLeftOpen,
   ExternalLink,
   PlusCircle,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import TariniLogo from '../components/common/TariniLogo';
@@ -41,9 +43,23 @@ const navItems = [
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [darkMode, setDarkMode] = useState(
+    () => typeof window !== 'undefined' && localStorage.getItem('tarini_admin_theme') === 'dark'
+  );
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    localStorage.setItem('tarini_admin_theme', darkMode ? 'dark' : 'light');
+    document.documentElement.classList.toggle('admin-dark', darkMode);
+  }, [darkMode]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.classList.remove('admin-dark');
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -251,6 +267,29 @@ export default function AdminLayout() {
 
           {/* Quick Header Actions */}
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-pressed={darkMode}
+              aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="bg-[#FAF8F5] hover:bg-[#F3EDE3] text-[#24171A] border-[#EAE3DB] text-xs font-medium h-9 px-2.5 sm:px-3 rounded-xl cursor-pointer gap-1.5"
+            >
+              {darkMode ? (
+                <>
+                  <Sun size={14} className="text-[#C69B45]" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon size={14} className="text-[#777078]" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
+            </Button>
+
             <Button
               asChild
               size="sm"
