@@ -61,19 +61,19 @@ export default function AdminLayout() {
         }`}
       >
         {/* Logo and Brand Header */}
-        <div className="px-6 py-6 border-b border-[#C5A059]/20 bg-gradient-to-b from-[#221015] to-[#160B0E]">
+        <div className="px-5 py-4 border-b border-[#C5A059]/20 bg-[#160B0E]">
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] p-0.5 shadow-md group-hover:scale-105 transition-transform">
-                <div className="w-full h-full bg-[#160B0E] rounded-[10px] flex items-center justify-center">
-                  <Gem size={18} className="text-[#C5A059]" />
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] p-0.5 shadow-sm">
+                <div className="w-full h-full bg-[#160B0E] rounded-[7px] flex items-center justify-center">
+                  <Gem size={16} className="text-[#C5A059]" />
                 </div>
               </div>
               <div>
-                <p className="text-white font-serif text-xl tracking-[0.12em] font-normal leading-none group-hover:text-[#C5A059] transition-colors">
+                <p className="text-white font-serif text-lg tracking-[0.12em] font-normal leading-none group-hover:text-[#C5A059] transition-colors">
                   TARINI
                 </p>
-                <p className="text-[#C5A059] text-[8.5px] tracking-[0.3em] uppercase font-semibold mt-1">
+                <p className="text-[#C5A059] text-[8.5px] tracking-[0.28em] uppercase font-semibold mt-1">
                   ADMIN
                 </p>
               </div>
@@ -81,26 +81,18 @@ export default function AdminLayout() {
 
             <button
               onClick={() => setSidebarOpen(false)}
+              aria-label="Close navigation"
               className="lg:hidden text-white/60 hover:text-white p-1"
             >
               <X size={20} />
             </button>
           </div>
-
-          {/* Quick Return to Storefront Pill */}
-          <Link
-            to="/"
-            className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-[#C5A059] text-[#C5A059] hover:text-black border border-[#C5A059]/30 text-xs font-semibold tracking-wider uppercase transition-all duration-300 shadow-sm group"
-          >
-            <span>🛍️ View Live Store</span>
-            <ExternalLink size={13} className="group-hover:translate-x-0.5 transition-transform" />
-          </Link>
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 py-5 px-3 overflow-y-auto space-y-1">
-          <p className="text-[#C5A059]/50 text-[10px] font-semibold uppercase tracking-[0.25em] px-3 mb-2">
-            Store Management
+        <nav className="flex-1 py-3 px-3 overflow-y-auto space-y-0.5">
+          <p className="text-[#C5A059]/60 text-[10px] font-semibold uppercase tracking-[0.2em] px-3 mb-1.5">
+            Menu
           </p>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -113,13 +105,13 @@ export default function AdminLayout() {
                 to={item.to}
                 end={item.exact}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs tracking-wide transition-all ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs tracking-wide transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#C5A059]/25 to-transparent text-[#F3E7C4] font-semibold border-l-2 border-[#C5A059] shadow-sm'
-                    : 'text-white/65 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#C5A059]/15 text-[#F3E7C4] font-semibold border-l-2 border-[#C5A059]'
+                    : 'text-white/70 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon size={17} className={isActive ? 'text-[#C5A059]' : 'text-white/50'} />
+                <Icon size={16} className={isActive ? 'text-[#C5A059]' : 'text-white/50'} />
                 <span>{item.label}</span>
                 {isActive && <ChevronRight size={14} className="ml-auto text-[#C5A059]" />}
               </NavLink>

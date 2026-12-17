@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 
 export default function AdminOrders() {
@@ -56,15 +57,15 @@ export default function AdminOrders() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-                Bespoke Order Pipeline
+              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+                Orders
               </h1>
               <Badge variant="gold" className="text-[10px]">
                 {totalCount} Orders
               </Badge>
             </div>
-            <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-              Track, inspect, and update customer fulfillment pipelines with tamper-proof security tracking.
+            <p className="text-xs sm:text-sm text-[#756A63] mt-1">
+              View, track, and update customer order statuses.
             </p>
           </div>
         </div>
@@ -83,17 +84,26 @@ export default function AdminOrders() {
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={status}
-                onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-                className="w-full sm:w-auto h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
+            <div className="flex items-center gap-2 w-full sm:w-52">
+              <Select
+                value={status || '__all__'}
+                onValueChange={(val) => {
+                  setStatus(val === '__all__' ? '' : val);
+                  setPage(1);
+                }}
               >
-                <option value="">All Fulfillment Statuses</option>
-                {ORDER_STATUSES.map((s) => (
-                  <option key={s} value={s}>{s.toUpperCase()}</option>
-                ))}
-              </select>
+                <SelectTrigger className="bg-gray-50/50">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All Statuses</SelectItem>
+                  {ORDER_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s} className="capitalize">
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </Card>

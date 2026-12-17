@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
   ShoppingCart, Package, Users,
-  AlertTriangle, Star, DollarSign, ArrowUpRight,
-  ExternalLink, Clock
+  AlertTriangle, Star, DollarSign, Clock
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { analyticsService } from '../../services/otherServices';
@@ -107,74 +105,55 @@ export default function AdminDashboard() {
       <Helmet><title>Dashboard — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Welcome Banner */}
-        <Card className="border border-[#C5A059]/30 bg-gradient-to-r from-[#160B0E] via-[#221015] to-[#160B0E] text-white p-4 sm:p-6 rounded-2xl shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[#C5A059] text-xs font-semibold tracking-widest uppercase">
-                  TARINI ADMIN
-                </span>
-              </div>
-              <h1 className="font-serif text-xl sm:text-2xl text-white font-light tracking-wide">
-                Store Overview
-              </h1>
-              <p className="text-white/60 text-xs sm:text-sm font-light">
-                Monitor luxury jewellery performance, track bespoke orders, and manage inventory seamlessly.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link to="/admin/products/new" className="w-full sm:w-auto">
-                <Button className="w-full sm:w-auto bg-[#C5A059] hover:bg-[#B79A6B] text-black font-semibold text-xs tracking-wider uppercase rounded-xl h-10 px-4 cursor-pointer">
-                  + New Jewellery Piece
-                </Button>
-              </Link>
-              <Link to="/" className="w-full sm:w-auto">
-                <Button variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white/10 rounded-xl h-10 px-4 text-xs tracking-wider uppercase cursor-pointer">
-                  Visit Store <ExternalLink size={13} className="ml-1.5" />
-                </Button>
-              </Link>
-            </div>
+        {/* Clean Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+              Store Overview
+            </h1>
+            <p className="text-xs sm:text-sm text-[#756A63] mt-0.5">
+              Track sales, orders, inventory, and customer activity.
+            </p>
           </div>
-        </Card>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              asChild
+              className="bg-[#160B0E] hover:bg-[#2B151B] text-[#F3E7C4] text-xs font-medium h-9 px-4"
+            >
+              <Link to="/admin/products/new">+ Add Product</Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="border-[#DED3C4] bg-white hover:bg-[#FAF7F2] text-gray-800 text-xs font-medium h-9 px-4"
+            >
+              <Link to="/admin/products">Manage Products</Link>
+            </Button>
+          </div>
+        </div>
 
-        {/* Stat Cards using shadcn UI Card */}
+        {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {cards.map((card, i) => {
+          {cards.map((card) => {
             const Icon = card.icon;
             return (
-              <motion.div
+              <Card
                 key={card.title}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
+                className="border border-[#DED3C4]/70 bg-white rounded-2xl p-5 shadow-xs"
               >
-                <Card className="border border-[#DED3C4]/60 bg-white hover:border-[#C5A059]/60 hover:shadow-md transition-all rounded-2xl p-5">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${card.color}`}>
-                      <Icon size={18} />
-                    </div>
-                    {card.positive ? (
-                      <Badge variant="success" className="text-[10px] gap-1 px-1.5 py-0.5">
-                        <ArrowUpRight size={12} />
-                        Active
-                      </Badge>
-                    ) : (
-                      <Badge variant="warning" className="text-[10px] gap-1 px-1.5 py-0.5">
-                        <AlertTriangle size={12} />
-                        Watch
-                      </Badge>
-                    )}
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-medium text-[#756A63]">{card.title}</p>
+                  <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${card.color}`}>
+                    <Icon size={16} />
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight">
-                      {statsLoading ? <span className="skeleton inline-block w-24 h-7 rounded" /> : card.value}
-                    </p>
-                    <p className="text-xs text-[#756A63] font-medium mt-1">{card.title}</p>
-                    <p className="text-[11px] text-gray-400 font-light mt-0.5">{card.sub}</p>
-                  </div>
-                </Card>
-              </motion.div>
+                </div>
+                <div>
+                  <p className="text-2xl font-semibold text-gray-900 tracking-tight">
+                    {statsLoading ? <span className="skeleton inline-block w-24 h-7 rounded" /> : card.value}
+                  </p>
+                  <p className="text-[11px] text-[#756A63] mt-1">{card.sub}</p>
+                </div>
+              </Card>
             );
           })}
         </div>

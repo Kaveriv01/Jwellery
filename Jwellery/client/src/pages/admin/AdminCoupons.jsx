@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import {
   Dialog,
@@ -177,15 +178,15 @@ export default function AdminCoupons() {
                   <Label htmlFor="disc-type" className="text-xs font-semibold text-gray-800">
                     Type
                   </Label>
-                  <select
-                    id="disc-type"
-                    value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value)}
-                    className="w-full h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
-                  >
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Flat Amount (₹)</option>
-                  </select>
+                  <Select value={discountType} onValueChange={setDiscountType}>
+                    <SelectTrigger id="disc-type" className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percentage">Percentage (%)</SelectItem>
+                      <SelectItem value="fixed">Flat Amount (₹)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1">

@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -79,31 +80,40 @@ export default function AdminReviews() {
         {/* Title */}
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-              Client Testimonials & Feedback
+            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+              Customer Reviews
             </h1>
             <Badge variant="gold" className="text-[10px]">
-              {totalCount} Testimonials
+              {totalCount} Reviews
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-            Review, moderate, and approve customer ratings for craftsmanship verification.
+          <p className="text-xs sm:text-sm text-[#756A63] mt-1">
+            Approve or reject customer product reviews.
           </p>
         </div>
 
         {/* Toolbar Card */}
         <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <select
-              value={status}
-              onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-              className="w-full sm:w-auto h-10 px-3.5 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
-            >
-              <option value="">All Feedback</option>
-              <option value="pending">Pending Review</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
+            <div className="w-full sm:w-52">
+              <Select
+                value={status || '__all__'}
+                onValueChange={(val) => {
+                  setStatus(val === '__all__' ? '' : val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="bg-gray-50/50">
+                  <SelectValue placeholder="All Reviews" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All Reviews</SelectItem>
+                  <SelectItem value="pending">Pending Review</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </Card>
 

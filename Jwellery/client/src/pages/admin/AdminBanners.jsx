@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -241,17 +242,17 @@ export default function AdminBanners() {
                   <Label htmlFor="ban-type" className="text-xs font-semibold text-gray-800">
                     Banner Placement
                   </Label>
-                  <select
-                    id="ban-type"
-                    value={type}
-                    onChange={(e) => setType(e.target.value)}
-                    className="w-full h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
-                  >
-                    <option value="hero">Hero Showcase</option>
-                    <option value="offer">Promotional Offer</option>
-                    <option value="category">Category Spotlight</option>
-                    <option value="popup">Popup Showcase</option>
-                  </select>
+                  <Select value={type} onValueChange={setType}>
+                    <SelectTrigger id="ban-type" className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hero">Hero Banner</SelectItem>
+                      <SelectItem value="offer">Promotional Offer</SelectItem>
+                      <SelectItem value="category">Category Highlight</SelectItem>
+                      <SelectItem value="popup">Popup Banner</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1">

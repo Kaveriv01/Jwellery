@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, Tag, Eye, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Tag, Eye, AlertTriangle, Download } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { categoryService } from '../../services/otherServices';
+import { dummyProducts } from '../../lib/dummyData';
 import { formatPrice, getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -77,9 +79,79 @@ export default function AdminProducts() {
     onSuccess: (res) => {
       invalidateProductQueries();
       setDeleteTarget(null);
-      toast.success(res?.data?.message || 'Product deleted from vault.');
+      toast.success(res?.data?.message || 'Product deleted.');
     },
     onError: (err) => toast.error(getErrorMessage(err) || 'Failed to delete product.'),
+  });
+
+  const importStorefrontMutation = useMutation({
+    mutationFn: async () => {
+      const [{ data: existingData }, { data: freshCatsData }] = await Promise.all([
+        productService.getAdminProducts({ page: 1, limit: 200 }),
+        categoryService.getAll(),
+      ]);
+
+      const existingProducts = existingData?.products || [];
+      const existingSlugs = new Set(existingProducts.map((p) => p.slug?.toLowerCase()));
+      const existingNames = new Set(existingProducts.map((p) => p.name?.trim().toLowerCase()));
+      const availableCats = freshCatsData?.categories || categories;
+      const catBySlug = new Map(availableCats.map((c) => [c.slug?.toLowerCase(), c._id]));
+
+      const pending = dummyProducts.filter(
+        (item) =>
+          !existingSlugs.has(item.slug?.toLowerCase()) &&
+          !existingNames.has(item.name?.trim().toLowerCase())
+      );
+
+      if (pending.length === 0) {
+        return { added: 0, total: dummyProducts.length };
+      }
+
+      let added = 0;
+      for (const item of pending) {
+        const catSlug = item.category?.slug?.toLowerCase();
+        const categoryId = catBySlug.get(catSlug) || availableCats[0]?._id;
+        if (!categoryId) continue;
+
+        const nameLower = item.name.toLowerCase();
+        const material = nameLower.includes('silver')
+          ? 'Silver'
+          : nameLower.includes('platinum')
+          ? 'Platinum'
+          : 'Gold';
+
+        await productService.create({
+          name: item.name,
+          shortDescription: item.shortDescription || item.name,
+          description: `${item.shortDescription || item.name} Handcrafted fine jewellery by Tarini.`,
+          price: item.price,
+          discountPrice: item.discountPrice || undefined,
+          category: categoryId,
+          stock: 15,
+          sku: `TRN-${String(item._id || added + 1).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+          material,
+          purity: material === 'Gold' ? '18K Gold' : '925 Sterling',
+          gender: 'Women',
+          isFeatured: Boolean(item.isFeatured),
+          isNewArrival: Boolean(item.isNewArrival),
+          isBestSeller: Boolean(item.isBestSeller),
+          isTrending: Boolean(item.isTrending),
+          imageUrl: item.images?.[0]?.url || '',
+        });
+        added += 1;
+      }
+
+      return { added, total: dummyProducts.length };
+    },
+    onSuccess: ({ added }) => {
+      invalidateProductQueries();
+      if (added === 0) {
+        toast.info('All storefront showcase products are already in your catalog.');
+      } else {
+        toast.success(`Imported ${added} storefront ${added === 1 ? 'product' : 'products'} into catalog.`);
+      }
+    },
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to import storefront products.'),
   });
 
   const products = data?.products || [];
@@ -93,66 +165,101 @@ export default function AdminProducts() {
 
   return (
     <>
-      <Helmet><title>Vault Inventory — Tarini Admin</title></Helmet>
+      <Helmet><title>Products — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header with Title and Add Button */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-                Vault Inventory
+              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+                Products
               </h1>
               <Badge variant="gold" className="text-[10px]">
-                {totalCount} Masterworks
+                {totalCount} Items
               </Badge>
             </div>
-            <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
+            <p className="text-xs sm:text-sm text-[#756A63] mt-1">
               Manage product listings, pricing, and inventory.
             </p>
           </div>
-          <Link to="/admin/products/new">
-            <Button className="bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] border border-[#C5A059]/40 rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wider uppercase flex items-center gap-2 shadow-sm cursor-pointer">
-              <Plus size={15} /> Add New Piece
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => importStorefrontMutation.mutate()}
+              disabled={importStorefrontMutation.isPending}
+              className="border-[#DED3C4] bg-white hover:bg-[#FAF7F2] text-gray-800 rounded-xl h-10 px-3.5 text-xs font-medium flex items-center gap-2 cursor-pointer"
+            >
+              <Download size={14} className="text-[#8C6D2D]" />
+              {importStorefrontMutation.isPending ? 'Importing...' : 'Import Storefront Catalog'}
             </Button>
-          </Link>
+            <Button
+              asChild
+              className="bg-[#160B0E] hover:bg-[#2B151B] text-[#F3E7C4] rounded-xl h-10 px-4 text-xs font-medium flex items-center gap-2"
+            >
+              <Link to="/admin/products/new">
+                <Plus size={15} /> Add Product
+              </Link>
+            </Button>
+          </div>
         </div>
 
         {/* Toolbar Card */}
         <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative w-full sm:max-w-md">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#756A63]" />
               <Input
                 type="text"
-                placeholder="Search by name, SKU, or gem type..."
+                placeholder="Search by name, SKU, or gemstone..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 className="pl-9 h-10 bg-gray-50/50 border-[#DED3C4] text-xs rounded-xl focus-visible:ring-[#C5A059]"
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={selectedCategory}
-                onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
-                className="flex-1 sm:flex-none min-w-0 h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
-              >
-                <option value="">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat._id} value={cat._id}>{cat.name}</option>
-                ))}
-              </select>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="w-full sm:w-44">
+                <Select
+                  value={selectedCategory || '__all__'}
+                  onValueChange={(val) => {
+                    setSelectedCategory(val === '__all__' ? '' : val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="bg-gray-50/50">
+                    <SelectValue placeholder="All Categories" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All Categories</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat._id} value={cat._id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                className="flex-1 sm:flex-none min-w-0 h-10 px-3 bg-gray-50/50 border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059] cursor-pointer"
-              >
-                <option value="">All Status</option>
-                <option value="true">Active</option>
-                <option value="false">Archived</option>
-              </select>
+              <div className="w-full sm:w-36">
+                <Select
+                  value={statusFilter || '__all__'}
+                  onValueChange={(val) => {
+                    setStatusFilter(val === '__all__' ? '' : val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="bg-gray-50/50">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All Status</SelectItem>
+                    <SelectItem value="true">Active</SelectItem>
+                    <SelectItem value="false">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
         </Card>

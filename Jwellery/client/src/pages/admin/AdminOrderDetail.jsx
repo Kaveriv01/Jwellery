@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function AdminOrderDetail() {
   const { id } = useParams();
@@ -60,7 +61,7 @@ export default function AdminOrderDetail() {
     return (
       <div className="max-w-md mx-auto py-24 text-center">
         <Package size={48} className="text-[#C5A059]/40 mx-auto mb-3" />
-        <p className="text-gray-900 font-medium">Order dossier not found</p>
+        <p className="text-gray-900 font-medium">Order not found</p>
         <Button onClick={() => navigate('/admin/orders')} variant="outline" className="mt-4 text-xs">
           Return to Orders
         </Button>
@@ -68,9 +69,9 @@ export default function AdminOrderDetail() {
     );
   }
 
-  const handleStatusChange = (e) => {
+  const handleStatusChange = (nextStatus) => {
     updateStatusMutation.mutate({
-      status: e.target.value,
+      status: nextStatus,
       note: 'Status updated by Admin',
       trackingNumber: trackingInput.trim() || undefined,
     });
@@ -115,35 +116,43 @@ export default function AdminOrderDetail() {
           onClick={() => navigate('/admin/orders')}
           className="text-xs text-[#756A63] hover:text-black gap-1.5 -ml-2"
         >
-          <ArrowLeft size={14} /> Back to Orders Pipeline
+          <ArrowLeft size={14} /> Back to Orders
         </Button>
 
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-                Dossier #{order.orderNumber}
+              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+                Order #{order.orderNumber}
               </h1>
               {getOrderStatusBadge(order.status)}
             </div>
-            <p className="text-xs text-[#756A63] mt-1 font-light">
-              Acquisition placed on {formatDate(order.createdAt)} • Tracking: <span className="font-mono text-gray-800">{order.trackingNumber || 'PENDING'}</span>
+            <p className="text-xs text-[#756A63] mt-1">
+              Placed on {formatDate(order.createdAt)} • Tracking: <span className="font-mono text-gray-800">{order.trackingNumber || 'Pending'}</span>
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <span className="text-xs text-[#756A63] font-medium">Update Status:</span>
-            <select
-              value={order.status}
-              onChange={handleStatusChange}
-              disabled={updateStatusMutation.isPending}
-              className="w-full sm:w-auto h-9 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs font-semibold text-gray-900 outline-none focus:border-[#C5A059] shadow-xs cursor-pointer disabled:opacity-60"
-            >
-              {ORDER_STATUSES.map((s) => (
-                <option key={s} value={s}>{s.toUpperCase()}</option>
-              ))}
-            </select>
+            <div className="w-full sm:w-44">
+              <Select
+                value={order.status}
+                onValueChange={handleStatusChange}
+                disabled={updateStatusMutation.isPending}
+              >
+                <SelectTrigger className="h-9 bg-white font-semibold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ORDER_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s} className="capitalize">
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
@@ -154,10 +163,10 @@ export default function AdminOrderDetail() {
             <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
               <CardHeader className="p-0 mb-4">
                 <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                  Acquired Pieces ({order.items?.length || 1})
+                  Order Items ({order.items?.length || 1})
                 </CardTitle>
                 <CardDescription className="text-xs text-[#756A63]">
-                  Handcrafted jewellery pieces reserved for this order
+                  Products included in this order
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0 divide-y divide-gray-100">
@@ -194,17 +203,17 @@ export default function AdminOrderDetail() {
                 <Truck size={16} className="text-[#8C6D2D]" />
                 <div>
                   <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                    Secure Vault Logistics
+                    Shipping & Tracking
                   </CardTitle>
                   <CardDescription className="text-xs text-[#756A63]">
-                    Armored courier tracking and verification
+                    Courier partner and tracking number
                   </CardDescription>
                 </div>
               </CardHeader>
               <CardContent className="p-0 space-y-2 text-xs">
                 <div className="flex justify-between py-1.5 border-b border-gray-100">
                   <span className="text-[#756A63]">Courier Partner</span>
-                  <span className="font-semibold text-gray-900">BlueDart Apex / Sequel Vault</span>
+                  <span className="font-semibold text-gray-900">BlueDart / Sequel Logistics</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2 border-b border-gray-100">
                   <span className="text-[#756A63]">Consignment Tracking Number</span>
@@ -239,7 +248,7 @@ export default function AdminOrderDetail() {
             <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-6 shadow-xs">
               <CardHeader className="p-0 mb-4">
                 <CardTitle className="font-serif text-base text-gray-900 font-normal">
-                  Valuation Breakdown
+                  Order Summary
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 space-y-2.5 text-xs">

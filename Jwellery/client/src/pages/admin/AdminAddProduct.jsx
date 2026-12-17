@@ -12,10 +12,10 @@ import { MATERIAL_OPTIONS, GENDER_OPTIONS, OCCASION_OPTIONS } from '../../consta
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const schema = z
   .object({
@@ -68,7 +68,7 @@ export default function AdminAddProduct() {
 
   const categories = catData?.categories || [];
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       isFeatured: false,
@@ -98,7 +98,7 @@ export default function AdminAddProduct() {
       queryClient.invalidateQueries({ queryKey: ['featured-products'] });
       queryClient.invalidateQueries({ queryKey: ['diamond-rings'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast.success('Jewellery piece added to vault and published live!');
+      toast.success('Product added and published.');
       navigate('/admin/products');
     },
     onError: (err) => {
@@ -155,15 +155,12 @@ export default function AdminAddProduct() {
 
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-              Commission New Jewellery Masterwork
+            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
+              Add Product
             </h1>
-            <Badge variant="gold" className="text-[10px]">
-              Vault Ingestion
-            </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-            Enter metallurgy specifications, hallmarking certifications, stone cuts, and pricing.
+          <p className="text-xs sm:text-sm text-[#756A63] mt-1">
+            Enter product details, pricing, material specs, and photos.
           </p>
         </div>
 
@@ -172,7 +169,7 @@ export default function AdminAddProduct() {
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                General Nomenclature
+                General Information
               </CardTitle>
               <CardDescription className="text-xs text-[#756A63]">
                 Product name, SKU, and description
@@ -182,7 +179,7 @@ export default function AdminAddProduct() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-xs font-semibold text-gray-800">
-                    Piece Name *
+                    Product Name *
                   </Label>
                   <Input
                     id="name"
@@ -195,7 +192,7 @@ export default function AdminAddProduct() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="sku" className="text-xs font-semibold text-gray-800">
-                    Vault SKU *
+                    SKU *
                   </Label>
                   <Input
                     id="sku"
@@ -239,7 +236,7 @@ export default function AdminAddProduct() {
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-5">
               <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Valuation & Vault Allocation
+                Pricing & Stock
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -299,16 +296,21 @@ export default function AdminAddProduct() {
                 <Label htmlFor="category" className="text-xs font-semibold text-gray-800">
                   Category *
                 </Label>
-                <select
-                  id="category"
-                  {...register('category')}
-                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                <Select
+                  value={watch('category') || ''}
+                  onValueChange={(val) => setValue('category', val, { shouldValidate: true })}
                 >
-                  <option value="">Select Category</option>
-                  {categories.map((c) => (
-                    <option key={c._id} value={c._id}>{c.name}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="category">
+                    <SelectValue placeholder="Select Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c._id} value={c._id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.category && <p className="text-[10px] text-red-500">{errors.category.message}</p>}
               </div>
 
@@ -316,15 +318,21 @@ export default function AdminAddProduct() {
                 <Label htmlFor="material" className="text-xs font-semibold text-gray-800">
                   Metal Material *
                 </Label>
-                <select
-                  id="material"
-                  {...register('material')}
-                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                <Select
+                  value={watch('material') || 'Gold'}
+                  onValueChange={(val) => setValue('material', val, { shouldValidate: true })}
                 >
-                  {[...MATERIAL_OPTIONS, 'Other'].map((mat) => (
-                    <option key={mat} value={mat}>{mat}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="material">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[...MATERIAL_OPTIONS, 'Other'].map((mat) => (
+                      <SelectItem key={mat} value={mat}>
+                        {mat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {errors.material && <p className="text-[10px] text-red-500">{errors.material.message}</p>}
               </div>
 
@@ -371,31 +379,43 @@ export default function AdminAddProduct() {
                 <Label htmlFor="gender" className="text-xs font-semibold text-gray-800">
                   Collection For
                 </Label>
-                <select
-                  id="gender"
-                  {...register('gender')}
-                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                <Select
+                  value={watch('gender') || 'Women'}
+                  onValueChange={(val) => setValue('gender', val, { shouldValidate: true })}
                 >
-                  {GENDER_OPTIONS.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="gender">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GENDER_OPTIONS.map((g) => (
+                      <SelectItem key={g} value={g}>
+                        {g}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="occasion" className="text-xs font-semibold text-gray-800">
                   Occasion
                 </Label>
-                <select
-                  id="occasion"
-                  {...register('occasion')}
-                  className="w-full h-10 px-3 bg-white border border-[#DED3C4] rounded-xl text-xs text-gray-800 outline-none focus:border-[#C5A059]"
+                <Select
+                  value={watch('occasion') || '__any__'}
+                  onValueChange={(val) => setValue('occasion', val === '__any__' ? '' : val)}
                 >
-                  <option value="">Any Occasion</option>
-                  {OCCASION_OPTIONS.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="occasion">
+                    <SelectValue placeholder="Any Occasion" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__any__">Any Occasion</SelectItem>
+                    {OCCASION_OPTIONS.map((o) => (
+                      <SelectItem key={o} value={o}>
+                        {o}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
