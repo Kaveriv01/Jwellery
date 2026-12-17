@@ -13,7 +13,7 @@ export default function AdminRoute({ children }) {
   if (loading) return <PageLoader />;
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 
   if (!isAdmin) {

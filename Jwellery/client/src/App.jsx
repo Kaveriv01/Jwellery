@@ -24,6 +24,7 @@ const ProfilePage      = lazy(() => import('./pages/profile/ProfilePage'));
 
 // ── Auth Pages ─────────────────────────────────────────────────────────────────
 const LoginPage         = lazy(() => import('./pages/auth/LoginPage'));
+const AdminLoginPage    = lazy(() => import('./pages/admin/AdminLoginPage'));
 const RegisterPage      = lazy(() => import('./pages/auth/RegisterPage'));
 const VerifyOTPPage     = lazy(() => import('./pages/auth/VerifyOTPPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
@@ -103,6 +104,7 @@ export default function App() {
 
         {/* ── Auth Routes (no layout) ──────────────────────────────── */}
         <Route path="login" element={<LoginPage />} />
+        <Route path="admin/login" element={<AdminLoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="verify-otp" element={<VerifyOTPPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />

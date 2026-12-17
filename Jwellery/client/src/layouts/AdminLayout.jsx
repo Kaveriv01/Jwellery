@@ -48,7 +48,7 @@ export default function AdminLayout() {
   const handleLogout = async () => {
     await logout();
     toast.success('Signed out of Tarini Admin.');
-    navigate('/login');
+    navigate('/admin/login');
   };
 
   const currentPage =
