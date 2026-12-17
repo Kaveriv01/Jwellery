@@ -3,10 +3,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Gem, Mail, Lock, User, Phone, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Phone, CheckCircle2 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
+import TariniLogo from '../../components/common/TariniLogo';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -96,18 +97,8 @@ export default function RegisterPage() {
           </div>
 
           <div className="relative z-10">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg border border-[#C5A059]/50 bg-[#160B0E]/90 flex items-center justify-center">
-                <Gem size={16} className="text-[#C5A059]" />
-              </div>
-              <div>
-                <span className="font-serif text-2xl tracking-[0.18em] text-white block leading-none">
-                  TARINI
-                </span>
-                <span className="text-[10px] uppercase tracking-[0.28em] text-[#C5A059] block mt-1">
-                  Fine Jewellery
-                </span>
-              </div>
+            <Link to="/" className="inline-block outline-none focus:outline-none">
+              <TariniLogo variant="dark" size="lg" align="left" />
             </Link>
           </div>
 
@@ -143,11 +134,8 @@ export default function RegisterPage() {
         <div className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-12 overflow-y-auto">
           <Card className="w-full max-w-md bg-white border-[#DED3C4] shadow-sm rounded-2xl my-auto">
             <CardHeader className="space-y-2 pb-4">
-              <Link to="/" className="inline-flex items-center gap-2.5 mb-2 lg:hidden">
-                <div className="w-8 h-8 rounded-lg bg-[#160B0E] flex items-center justify-center">
-                  <Gem size={15} className="text-[#C5A059]" />
-                </div>
-                <span className="font-serif text-xl tracking-[0.15em] text-[#160B0E]">TARINI</span>
+              <Link to="/" className="inline-block mb-2 lg:hidden outline-none focus:outline-none">
+                <TariniLogo variant="light" size="sm" align="left" />
               </Link>
               <CardTitle className="font-serif text-2xl sm:text-3xl font-normal text-[#160B0E]">
                 Create account

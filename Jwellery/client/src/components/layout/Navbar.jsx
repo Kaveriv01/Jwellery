@@ -9,6 +9,7 @@ import { debounce } from '../../lib/utils';
 import { productService } from '../../services/productService';
 import { openCartDrawer } from '../cart/CartDrawer';
 import { toast } from 'sonner';
+import TariniLogo from '../common/TariniLogo';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -117,17 +118,8 @@ export default function Navbar() {
             </button>
 
             {/* LEFT: Logo */}
-            <Link to="/" className="flex flex-col items-center justify-center flex-shrink-0 group lg:pr-8 lg:mr-2 select-none outline-none focus:outline-none">
-              {/* Star / Diamond Motif */}
-              <svg viewBox="0 0 24 24" className="w-4 h-4 lg:w-5 lg:h-5 text-[#C5A059] group-hover:scale-110 transition-transform duration-300 mb-0.5" fill="currentColor">
-                <path d="M12 0C12 5.5 16.5 10 22 10C16.5 10 12 14.5 12 24C12 14.5 7.5 10 2 10C7.5 10 12 5.5 12 0Z" />
-              </svg>
-              <span className="font-cinzel text-[20px] lg:text-[24px] tracking-[0.2em] font-normal uppercase text-[#1F1517] group-hover:text-[#C5A059] transition-colors leading-none select-none">
-                TARINI
-              </span>
-              <span className="text-[7.5px] uppercase tracking-[0.28em] text-[#756A63] font-montserrat mt-1 font-semibold select-none">
-                FINE JEWELLERY
-              </span>
+            <Link to="/" className="flex-shrink-0 lg:pr-8 lg:mr-2 outline-none focus:outline-none">
+              <TariniLogo variant="light" size="md" />
             </Link>
 
             {/* CENTER: Navigation Links */}

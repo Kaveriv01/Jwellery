@@ -3,10 +3,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, ShieldCheck, Gem } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ShieldCheck } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
+import TariniLogo from '../../components/common/TariniLogo';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -68,24 +69,15 @@ export default function LoginPage() {
             <img
               src="/images/luxury_login_banner.png"
               alt="Tarini gold and diamond jewellery"
-              className="w-full h-full object-cover opacity-35"
+              className="w-full h-full object-cover object-center opacity-35 scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#160B0E] via-[#160B0E]/60 to-[#160B0E]/85" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#160B0E] via-[#160B0E]/65 to-[#160B0E]/85" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#160B0E]/35 via-transparent to-[#160B0E]" />
           </div>
 
           <div className="relative z-10">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg border border-[#C5A059]/50 bg-[#160B0E]/90 flex items-center justify-center">
-                <Gem size={16} className="text-[#C5A059]" />
-              </div>
-              <div>
-                <span className="font-serif text-2xl text-white tracking-[0.18em] block leading-none">
-                  TARINI
-                </span>
-                <span className="text-[10px] text-[#C5A059] tracking-[0.28em] uppercase mt-1 block">
-                  Fine Jewellery
-                </span>
-              </div>
+            <Link to="/" className="inline-block outline-none focus:outline-none">
+              <TariniLogo variant="dark" size="lg" align="left" />
             </Link>
           </div>
 
@@ -112,13 +104,8 @@ export default function LoginPage() {
         <div className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-12">
           <Card className="w-full max-w-md bg-white border-[#DED3C4] shadow-sm rounded-2xl">
             <CardHeader className="space-y-2 pb-4">
-              <Link to="/" className="inline-flex items-center gap-2.5 mb-2 lg:hidden">
-                <div className="w-8 h-8 rounded-lg bg-[#160B0E] flex items-center justify-center">
-                  <Gem size={15} className="text-[#C5A059]" />
-                </div>
-                <span className="font-serif text-xl tracking-[0.15em] text-[#160B0E]">
-                  TARINI
-                </span>
+              <Link to="/" className="inline-block mb-2 lg:hidden outline-none focus:outline-none">
+                <TariniLogo variant="light" size="sm" align="left" />
               </Link>
               <CardTitle className="font-serif text-2xl sm:text-3xl text-[#160B0E] font-normal">
                 Sign in

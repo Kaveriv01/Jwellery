@@ -4,8 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Gem, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { authService } from '../../services/authService';
+import TariniLogo from '../../components/common/TariniLogo';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -59,11 +60,8 @@ export default function ResetPasswordPage() {
       <div className="min-h-[100dvh] flex items-center justify-center bg-[#FAF8F5] p-4 sm:p-6">
         <Card className="w-full max-w-md bg-white border-[#DED3C4] shadow-sm rounded-2xl">
           <CardHeader className="space-y-3 pb-4">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#160B0E] flex items-center justify-center">
-                <Gem size={15} className="text-[#C5A059]" />
-              </div>
-              <span className="font-serif text-xl tracking-[0.15em] text-[#160B0E]">TARINI</span>
+            <Link to="/" className="inline-block outline-none focus:outline-none">
+              <TariniLogo variant="light" size="sm" align="left" />
             </Link>
             <CardTitle className="font-serif text-2xl font-normal text-[#160B0E]">
               {success ? 'Password updated' : 'Set a new password'}

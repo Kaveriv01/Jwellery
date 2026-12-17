@@ -21,6 +21,7 @@ import {
   PlusCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import TariniLogo from '../components/common/TariniLogo';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -85,28 +86,9 @@ export default function AdminLayout() {
         >
           <Link
             to="/admin"
-            className="flex flex-col items-center justify-center shrink-0 group select-none outline-none focus:outline-none"
+            className="shrink-0 outline-none focus:outline-none"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className={`text-[#C69B45] group-hover:scale-110 transition-transform duration-300 ${
-                collapsed ? 'w-6 h-6' : 'w-4 h-4 mb-0.5'
-              }`}
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M12 0C12 5.5 16.5 10 22 10C16.5 10 12 14.5 12 24C12 14.5 7.5 10 2 10C7.5 10 12 5.5 12 0Z" />
-            </svg>
-            {!collapsed && (
-              <>
-                <span className="font-cinzel text-[20px] tracking-[0.22em] font-normal uppercase text-white group-hover:text-[#C69B45] transition-colors leading-none select-none">
-                  TARINI
-                </span>
-                <span className="text-[7px] uppercase tracking-[0.28em] text-[#E8D7B5]/80 font-montserrat mt-1 font-semibold select-none">
-                  FINE JEWELLERY
-                </span>
-              </>
-            )}
+            <TariniLogo variant="dark" size="sm" iconOnly={collapsed} />
           </Link>
 
           <button

@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Gem, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { authService } from '../../services/authService';
+import TariniLogo from '../../components/common/TariniLogo';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -89,11 +90,8 @@ export default function VerifyOTPPage() {
       <div className="min-h-[100dvh] flex items-center justify-center bg-[#FAF8F5] p-4 sm:p-6">
         <Card className="w-full max-w-md bg-white border-[#DED3C4] shadow-sm rounded-2xl text-center">
           <CardHeader className="space-y-3 pb-4">
-            <Link
-              to="/"
-              className="w-11 h-11 rounded-xl bg-[#160B0E] flex items-center justify-center mx-auto"
-            >
-              <Gem size={20} className="text-[#C5A059]" />
+            <Link to="/" className="inline-block mx-auto outline-none focus:outline-none">
+              <TariniLogo variant="light" size="md" />
             </Link>
             <CardTitle className="font-serif text-2xl sm:text-3xl font-normal text-[#160B0E]">
               Verify your email
