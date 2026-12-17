@@ -68,8 +68,11 @@ export default function VerifyOTPPage() {
   const handleResend = async () => {
     setResending(true);
     try {
-      await authService.resendOTP({ userId });
-      toast.success('Verification code resent.');
+      const { data } = await authService.resendOTP({ userId });
+      toast.success(data?.message || 'Verification code resent.');
+      if (data?.verified) {
+        navigate('/login', { replace: true });
+      }
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {

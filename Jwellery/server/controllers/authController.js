@@ -158,7 +158,8 @@ exports.resendOTP = async (req, res, next) => {
       await user.save({ validateBeforeSave: false });
       return res.status(200).json({
         success: true,
-        message: 'Email verification is skipped when SMTP is unconfigured. You can sign in directly.',
+        verified: true,
+        message: 'Your account is verified. Please sign in to continue.',
       });
     }
 
