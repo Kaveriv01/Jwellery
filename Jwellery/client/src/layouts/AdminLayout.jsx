@@ -17,7 +17,6 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
-  Gem,
   ExternalLink,
   PlusCircle,
 } from 'lucide-react';
@@ -84,21 +83,29 @@ export default function AdminLayout() {
             collapsed ? 'justify-center px-3 py-4' : 'justify-between px-5 py-4'
           }`}
         >
-          <Link to="/admin" className="flex items-center gap-3 min-w-0 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C69B45] to-[#8F6E2A] p-0.5 shrink-0">
-              <div className="w-full h-full bg-[#190D10] rounded-[10px] flex items-center justify-center">
-                <Gem size={16} className="text-[#C69B45]" />
-              </div>
-            </div>
+          <Link
+            to="/admin"
+            className="flex flex-col items-center justify-center shrink-0 group select-none outline-none focus:outline-none"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className={`text-[#C69B45] group-hover:scale-110 transition-transform duration-300 ${
+                collapsed ? 'w-6 h-6' : 'w-4 h-4 mb-0.5'
+              }`}
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 0C12 5.5 16.5 10 22 10C16.5 10 12 14.5 12 24C12 14.5 7.5 10 2 10C7.5 10 12 5.5 12 0Z" />
+            </svg>
             {!collapsed && (
-              <div className="min-w-0">
-                <p className="text-white font-serif text-lg tracking-[0.12em] leading-none group-hover:text-[#E8D7B5] transition-colors">
+              <>
+                <span className="font-cinzel text-[20px] tracking-[0.22em] font-normal uppercase text-white group-hover:text-[#C69B45] transition-colors leading-none select-none">
                   TARINI
-                </p>
-                <p className="text-[#C69B45] text-[9px] tracking-[0.28em] uppercase font-semibold mt-1">
-                  ADMIN
-                </p>
-              </div>
+                </span>
+                <span className="text-[7px] uppercase tracking-[0.28em] text-[#E8D7B5]/80 font-montserrat mt-1 font-semibold select-none">
+                  FINE JEWELLERY
+                </span>
+              </>
             )}
           </Link>
 
