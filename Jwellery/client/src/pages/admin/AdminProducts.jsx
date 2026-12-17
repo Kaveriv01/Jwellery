@@ -6,7 +6,8 @@ import { Plus, Search, Edit2, Trash2, Tag, Eye, AlertTriangle, Download } from '
 import { productService } from '../../services/productService';
 import { categoryService } from '../../services/otherServices';
 import { dummyProducts } from '../../lib/dummyData';
-import { formatPrice, getErrorMessage } from '../../lib/utils';
+import { formatPrice, formatDate, getErrorMessage } from '../../lib/utils';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import { toast } from 'sonner';
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,8 @@ export default function AdminProducts() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [availabilityFilter, setAvailabilityFilter] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const limit = 10;
@@ -42,7 +44,7 @@ export default function AdminProducts() {
   const categories = catData?.categories || [];
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-products', page, search, selectedCategory, statusFilter],
+    queryKey: ['admin-products', page, search, selectedCategory, availabilityFilter, sortBy],
     queryFn: () =>
       productService
         .getAdminProducts({
@@ -50,7 +52,17 @@ export default function AdminProducts() {
           limit,
           search: search || undefined,
           category: selectedCategory || undefined,
-          isActive: statusFilter === '' ? undefined : statusFilter,
+          isActive:
+            availabilityFilter === 'archived'
+              ? 'false'
+              : availabilityFilter === 'active'
+              ? 'true'
+              : undefined,
+          availability:
+            ['in_stock', 'low_stock', 'out_of_stock'].includes(availabilityFilter)
+              ? availabilityFilter
+              : undefined,
+          sortBy,
         })
         .then((r) => r.data),
     keepPreviousData: true,
@@ -168,58 +180,50 @@ export default function AdminProducts() {
       <Helmet><title>Products — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Header with Title and Add Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
-                Products
-              </h1>
-              <Badge variant="gold" className="text-[10px]">
-                {totalCount} Items
-              </Badge>
-            </div>
-            <p className="text-xs sm:text-sm text-[#756A63] mt-1">
-              Manage product listings, pricing, and inventory.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => importStorefrontMutation.mutate()}
-              disabled={importStorefrontMutation.isPending}
-              className="border-[#DED3C4] bg-white hover:bg-[#FAF7F2] text-gray-800 rounded-xl h-10 px-3.5 text-xs font-medium flex items-center gap-2 cursor-pointer"
-            >
-              <Download size={14} className="text-[#8C6D2D]" />
-              {importStorefrontMutation.isPending ? 'Importing...' : 'Import Storefront Catalog'}
-            </Button>
-            <Button
-              asChild
-              className="bg-[#160B0E] hover:bg-[#2B151B] text-[#F3E7C4] rounded-xl h-10 px-4 text-xs font-medium flex items-center gap-2"
-            >
-              <Link to="/admin/products/new">
-                <Plus size={15} /> Add Product
-              </Link>
-            </Button>
-          </div>
-        </div>
+        <AdminPageHeader
+          title="Products"
+          subtitle="Manage product listings, pricing, stock availability, and storefront visibility."
+          badge={`${totalCount} Items`}
+          breadcrumbs={[{ label: 'Products' }]}
+          actions={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => importStorefrontMutation.mutate()}
+                disabled={importStorefrontMutation.isPending}
+                className="border-[#EAE3DB] bg-white hover:bg-[#FAF8F5] text-[#24171A] rounded-xl h-9 px-3.5 text-xs font-medium flex items-center gap-2 cursor-pointer"
+              >
+                <Download size={14} className="text-[#C69B45]" />
+                {importStorefrontMutation.isPending ? 'Importing...' : 'Import Storefront Catalog'}
+              </Button>
+              <Button
+                asChild
+                className="bg-[#190D10] hover:bg-[#2E181E] text-[#E8D7B5] rounded-xl h-9 px-4 text-xs font-medium flex items-center gap-2"
+              >
+                <Link to="/admin/products/new">
+                  <Plus size={15} /> Add Product
+                </Link>
+              </Button>
+            </>
+          }
+        />
 
         {/* Toolbar Card */}
-        <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative w-full sm:max-w-md">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#756A63]" />
+        <Card className="border border-[#EAE3DB] bg-white rounded-2xl p-4 shadow-xs">
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div className="relative w-full lg:max-w-sm">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777078]" />
               <Input
                 type="text"
                 placeholder="Search by name, SKU, or gemstone..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                className="pl-9 h-10 bg-gray-50/50 border-[#DED3C4] text-xs rounded-xl focus-visible:ring-[#C5A059]"
+                className="pl-9 h-10 bg-[#FAF8F5]/60 border-[#EAE3DB] text-xs rounded-xl focus-visible:ring-[#C69B45]"
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-auto">
               <div className="w-full sm:w-44">
                 <Select
                   value={selectedCategory || '__all__'}
@@ -228,7 +232,7 @@ export default function AdminProducts() {
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="bg-gray-50/50">
+                  <SelectTrigger className="bg-[#FAF8F5]/60">
                     <SelectValue placeholder="All Categories" />
                   </SelectTrigger>
                   <SelectContent>
@@ -242,21 +246,46 @@ export default function AdminProducts() {
                 </Select>
               </div>
 
-              <div className="w-full sm:w-36">
+              <div className="w-full sm:w-44">
                 <Select
-                  value={statusFilter || '__all__'}
+                  value={availabilityFilter || '__all__'}
                   onValueChange={(val) => {
-                    setStatusFilter(val === '__all__' ? '' : val);
+                    setAvailabilityFilter(val === '__all__' ? '' : val);
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="bg-gray-50/50">
-                    <SelectValue placeholder="All Status" />
+                  <SelectTrigger className="bg-[#FAF8F5]/60">
+                    <SelectValue placeholder="Availability" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__all__">All Status</SelectItem>
-                    <SelectItem value="true">Active</SelectItem>
-                    <SelectItem value="false">Archived</SelectItem>
+                    <SelectItem value="__all__">All Availability</SelectItem>
+                    <SelectItem value="active">Active Only</SelectItem>
+                    <SelectItem value="in_stock">In Stock (&gt;5)</SelectItem>
+                    <SelectItem value="low_stock">Low Stock (1–5)</SelectItem>
+                    <SelectItem value="out_of_stock">Out of Stock (0)</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="w-full sm:w-44">
+                <Select
+                  value={sortBy}
+                  onValueChange={(val) => {
+                    setSortBy(val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="bg-[#FAF8F5]/60">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest First</SelectItem>
+                    <SelectItem value="oldest">Oldest First</SelectItem>
+                    <SelectItem value="price-low">Price: Low to High</SelectItem>
+                    <SelectItem value="price-high">Price: High to Low</SelectItem>
+                    <SelectItem value="stock-low">Stock: Low to High</SelectItem>
+                    <SelectItem value="stock-high">Stock: High to Low</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -354,59 +383,62 @@ export default function AdminProducts() {
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block">
+              <div className="hidden md:block overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Jewellery Piece</TableHead>
-                      <TableHead>SKU</TableHead>
-                      <TableHead>Category & Material</TableHead>
-                      <TableHead>Stock</TableHead>
-                      <TableHead>Pricing</TableHead>
-                      <TableHead>Visibility</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                    <TableRow className="border-[#EAE3DB]">
+                      <TableHead className="text-xs text-[#777078]">Product</TableHead>
+                      <TableHead className="text-xs text-[#777078]">SKU</TableHead>
+                      <TableHead className="text-xs text-[#777078]">Category</TableHead>
+                      <TableHead className="text-xs text-[#777078]">Price</TableHead>
+                      <TableHead className="text-xs text-[#777078]">Stock</TableHead>
+                      <TableHead className="text-xs text-[#777078]">Status</TableHead>
+                      <TableHead className="text-xs text-[#777078]">Created</TableHead>
+                      <TableHead className="text-right text-xs text-[#777078]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {products.map((p) => (
-                      <TableRow key={p._id} className="hover:bg-amber-50/20">
+                      <TableRow key={p._id} className="border-[#EAE3DB] hover:bg-[#FAF8F5]/70">
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <Avatar className="w-12 h-12 rounded-xl border border-[#DED3C4]/60">
-                              <AvatarImage src={p.images?.[0]?.url} alt={p.name} />
-                              <AvatarFallback className="bg-amber-50 text-[#8C6D2D] font-bold">TJ</AvatarFallback>
+                            <Avatar className="w-11 h-11 rounded-xl border border-[#EAE3DB]">
+                              <AvatarImage src={p.images?.[0]?.url} alt={p.name} className="object-cover" />
+                              <AvatarFallback className="bg-[#FAF5EB] text-[#8F6E2A] font-semibold">TJ</AvatarFallback>
                             </Avatar>
                             <div className="min-w-0 max-w-[200px]">
-                              <p className="font-semibold text-gray-900 text-xs truncate">{p.name}</p>
+                              <p className="font-medium text-[#24171A] text-xs truncate">{p.name}</p>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                {p.isFeatured && <Badge variant="gold" className="text-[9px] px-1 py-0">Featured</Badge>}
-                                {p.isNewArrival && <Badge variant="secondary" className="text-[9px] px-1 py-0">New</Badge>}
+                                {p.isFeatured && <Badge variant="gold" className="text-[9px] px-1.5 py-0">Featured</Badge>}
+                                {p.isNewArrival && <Badge variant="secondary" className="text-[9px] px-1.5 py-0">New</Badge>}
                               </div>
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono text-[11px] text-[#756A63]">
+                        <TableCell className="font-mono text-[11px] text-[#777078]">
                           {p.sku || '—'}
                         </TableCell>
                         <TableCell>
-                          <p className="font-medium text-gray-800 text-xs">{p.category?.name || 'Uncategorized'}</p>
-                          <p className="text-[11px] text-[#756A63] font-light">
+                          <p className="font-medium text-[#24171A] text-xs">{p.category?.name || 'Uncategorized'}</p>
+                          <p className="text-[11px] text-[#777078]">
                             {[p.purity, p.material].filter(Boolean).join(' · ') || 'Gold'}
                           </p>
                         </TableCell>
                         <TableCell>
-                          {p.stock <= 5 ? (
-                            <Badge variant="warning" className="text-[10px] font-bold">
+                          <p className="font-semibold text-[#24171A] text-xs">{formatPrice(p.discountPrice || p.price)}</p>
+                          {p.discountPrice ? (
+                            <p className="text-[10px] text-[#777078] line-through">{formatPrice(p.price)}</p>
+                          ) : null}
+                        </TableCell>
+                        <TableCell>
+                          {p.stock === 0 ? (
+                            <Badge variant="destructive" className="text-[10px]">Out of stock</Badge>
+                          ) : p.stock <= 5 ? (
+                            <Badge variant="warning" className="text-[10px]">
                               {p.stock} low stock
                             </Badge>
                           ) : (
-                            <span className="text-xs font-semibold text-gray-700">{p.stock} units</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-bold text-gray-900 text-xs">{formatPrice(p.discountPrice || p.price)}</p>
-                          {p.discountPrice && (
-                            <p className="text-[10px] text-gray-400 line-through">{formatPrice(p.price)}</p>
+                            <span className="text-xs font-medium text-[#24171A]">{p.stock} units</span>
                           )}
                         </TableCell>
                         <TableCell>
@@ -427,17 +459,20 @@ export default function AdminProducts() {
                             )}
                           </button>
                         </TableCell>
+                        <TableCell className="text-xs text-[#777078] whitespace-nowrap">
+                          {formatDate(p.createdAt)}
+                        </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             {p.isActive && (
                               <Link to={`/products/${p.slug}`} target="_blank">
-                                <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-black" title="View on customer storefront">
+                                <Button variant="ghost" size="icon-sm" className="text-[#777078] hover:text-[#24171A]" title="View on storefront">
                                   <Eye size={14} />
                                 </Button>
                               </Link>
                             )}
                             <Link to={`/admin/products/${p._id}/edit`}>
-                              <Button variant="ghost" size="icon-sm" className="text-gray-500 hover:text-[#C5A059]" title="Edit specifications">
+                              <Button variant="ghost" size="icon-sm" className="text-[#777078] hover:text-[#C69B45]" title="Edit product">
                                 <Edit2 size={14} />
                               </Button>
                             </Link>
@@ -445,8 +480,8 @@ export default function AdminProducts() {
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              className="text-gray-400 hover:text-red-600"
-                              title="Delete piece"
+                              className="text-[#777078] hover:text-red-600"
+                              title="Delete product"
                               onClick={() => setDeleteTarget(p)}
                             >
                               <Trash2 size={14} />
@@ -507,10 +542,9 @@ export default function AdminProducts() {
           <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
-              variant="outline"
               disabled={deleteMutation.isPending}
               onClick={() => setDeleteTarget(null)}
-              className="border-white/20 text-white hover:bg-white/10 text-xs"
+              className="bg-white/10 border border-white/20 text-white hover:bg-white/20 text-xs"
             >
               Cancel
             </Button>

@@ -3,7 +3,7 @@ const router = express.Router();
 const {
   updateProfile, getAddresses, addAddress, updateAddress,
   deleteAddress, setDefaultAddress, getNotifications,
-  markNotificationsRead, getAllUsers, toggleUserStatus, deleteUser,
+  markNotificationsRead, getAllUsers, getUserDetails, toggleUserStatus, deleteUser,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
 const { adminOnly } = require('../middleware/adminAuth');
@@ -25,6 +25,7 @@ router.patch('/notifications/read-all', protect, markNotificationsRead);
 
 // Admin
 router.get('/admin', protect, adminOnly, getAllUsers);
+router.get('/admin/:id', protect, adminOnly, getUserDetails);
 router.patch('/admin/:id/toggle-status', protect, adminOnly, toggleUserStatus);
 router.delete('/admin/:id', protect, adminOnly, deleteUser);
 

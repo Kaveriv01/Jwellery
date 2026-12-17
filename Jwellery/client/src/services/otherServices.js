@@ -50,6 +50,7 @@ export const userService = {
 
   // Admin Operations
   getAllUsers: (params) => api.get('/users/admin', { params }),
+  getUserDetails: (id) => api.get(`/users/admin/${id}`),
   toggleUserStatus: (id) => api.patch(`/users/admin/${id}/toggle-status`),
   deleteUser: (id) => api.delete(`/users/admin/${id}`),
 };

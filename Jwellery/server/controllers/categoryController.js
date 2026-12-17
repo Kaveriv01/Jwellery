@@ -103,6 +103,9 @@ exports.updateCategory = async (req, res, next) => {
 
     const updates = { ...req.body };
     delete updates.imageUrl;
+    if (updates.isActive !== undefined) {
+      updates.isActive = updates.isActive === true || updates.isActive === 'true';
+    }
     if (updates.name && updates.name !== category.name) {
       updates.slug = slugify(updates.name, { lower: true, strict: true });
     }

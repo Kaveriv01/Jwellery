@@ -46,7 +46,13 @@ const buildProductQuery = async (query, { includeInactive = false } = {}) => {
   }
 
   // Availability
-  if (query.inStock === 'true') filter.stock = { $gt: 0 };
+  if (query.inStock === 'true' || query.availability === 'in_stock') {
+    filter.stock = { $gt: 5 };
+  } else if (query.availability === 'low_stock') {
+    filter.stock = { $gt: 0, $lte: 5 };
+  } else if (query.availability === 'out_of_stock') {
+    filter.stock = 0;
+  }
 
   // Search (partial regex match for SKU/name/stone/description)
   if (query.search && query.search.trim()) {
@@ -73,6 +79,8 @@ const buildSortQuery = (sortBy) => {
     oldest: { createdAt: 1 },
     'price-low': { price: 1 },
     'price-high': { price: -1 },
+    'stock-low': { stock: 1 },
+    'stock-high': { stock: -1 },
     popularity: { soldCount: -1 },
     rating: { ratings: -1 },
     featured: { isFeatured: -1, createdAt: -1 },

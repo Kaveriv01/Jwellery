@@ -2,9 +2,24 @@ import { useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  LayoutDashboard, Package, FolderOpen, ShoppingCart,
-  Users, Tag, Image, Star, BarChart3, LogOut, Menu, X,
-  ChevronRight, Gem, ExternalLink, PlusCircle
+  LayoutDashboard,
+  Package,
+  FolderOpen,
+  ShoppingCart,
+  Users,
+  Tag,
+  Image,
+  Star,
+  BarChart3,
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Gem,
+  ExternalLink,
+  PlusCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
@@ -25,123 +40,168 @@ const navItems = [
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleLogout = async () => {
     await logout();
-    toast.success('Admin session ended.');
+    toast.success('Signed out of Tarini Admin.');
     navigate('/login');
   };
 
-  const currentPage = navItems.find((item) =>
-    item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to)
-  )?.label || 'Admin';
+  const currentPage =
+    navItems.find((item) =>
+      item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to)
+    )?.label || 'Admin';
 
   return (
-    <div className="flex h-[100dvh] bg-[#FBF9F5] overflow-hidden font-sans">
-      {/* ── Mobile overlay ───────────────────────────────────────────── */}
+    <div className="flex h-[100dvh] bg-[#FAF8F5] text-[#24171A] overflow-hidden font-sans">
+      {/* Mobile Drawer Backdrop */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#160B0E]/80 backdrop-blur-sm z-40 lg:hidden"
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 bg-[#190D10]/70 backdrop-blur-xs z-40 md:hidden print:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
       </AnimatePresence>
 
-      {/* ── Sidebar ──────────────────────────────────────────────────── */}
+      {/* Sidebar: Mobile Drawer (<md), Collapsible Tablet Rail/Full (md-lg), Desktop Fixed (xl) */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] lg:w-72 bg-[#160B0E] border-r border-[#C5A059]/25 flex flex-col transition-transform duration-300 shadow-2xl ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
+        className={`fixed md:static inset-y-0 left-0 z-50 bg-[#190D10] border-r border-[#C69B45]/20 flex flex-col transition-all duration-200 print:hidden ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        } ${collapsed ? 'w-[260px] md:w-[76px]' : 'w-[260px] md:w-64'}`}
       >
-        {/* Logo and Brand Header */}
-        <div className="px-5 py-4 border-b border-[#C5A059]/20 bg-[#160B0E]">
-          <div className="flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] p-0.5 shadow-sm">
-                <div className="w-full h-full bg-[#160B0E] rounded-[7px] flex items-center justify-center">
-                  <Gem size={16} className="text-[#C5A059]" />
-                </div>
+        {/* Brand Header */}
+        <div
+          className={`border-b border-[#C69B45]/15 flex items-center ${
+            collapsed ? 'justify-center px-3 py-4' : 'justify-between px-5 py-4'
+          }`}
+        >
+          <Link to="/admin" className="flex items-center gap-3 min-w-0 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C69B45] to-[#8F6E2A] p-0.5 shrink-0">
+              <div className="w-full h-full bg-[#190D10] rounded-[10px] flex items-center justify-center">
+                <Gem size={16} className="text-[#C69B45]" />
               </div>
-              <div>
-                <p className="text-white font-serif text-lg tracking-[0.12em] font-normal leading-none group-hover:text-[#C5A059] transition-colors">
+            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="text-white font-serif text-lg tracking-[0.12em] leading-none group-hover:text-[#E8D7B5] transition-colors">
                   TARINI
                 </p>
-                <p className="text-[#C5A059] text-[8.5px] tracking-[0.28em] uppercase font-semibold mt-1">
+                <p className="text-[#C69B45] text-[9px] tracking-[0.28em] uppercase font-semibold mt-1">
                   ADMIN
                 </p>
               </div>
-            </Link>
+            )}
+          </Link>
 
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation menu"
+            className="md:hidden text-white/70 hover:text-white p-1.5 rounded-lg"
+          >
+            <X size={18} />
+          </button>
+
+          {!collapsed && (
             <button
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close navigation"
-              className="lg:hidden text-white/60 hover:text-white p-1"
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="hidden md:inline-flex text-white/50 hover:text-[#E8D7B5] p-1.5 rounded-lg hover:bg-white/5 transition-colors"
             >
-              <X size={20} />
+              <PanelLeftClose size={16} />
             </button>
-          </div>
+          )}
         </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 py-3 px-3 overflow-y-auto space-y-0.5">
-          <p className="text-[#C5A059]/60 text-[10px] font-semibold uppercase tracking-[0.2em] px-3 mb-1.5">
-            Menu
-          </p>
+        {/* Navigation Links */}
+        <nav className="flex-1 py-3 px-2.5 overflow-y-auto space-y-0.5">
+          {!collapsed && (
+            <p className="text-[#E8D7B5]/45 text-[10px] font-semibold uppercase tracking-[0.2em] px-3 py-1.5">
+              Management
+            </p>
+          )}
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.exact
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to);
+
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.exact}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs tracking-wide transition-colors ${
+                title={collapsed ? item.label : undefined}
+                className={`flex items-center rounded-xl text-xs transition-colors ${
+                  collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+                } ${
                   isActive
-                    ? 'bg-[#C5A059]/15 text-[#F3E7C4] font-semibold border-l-2 border-[#C5A059]'
-                    : 'text-white/70 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#C69B45]/18 text-[#E8D7B5] font-semibold border border-[#C69B45]/30'
+                    : 'text-white/70 hover:text-white hover:bg-white/5 border border-transparent'
                 }`}
               >
-                <Icon size={16} className={isActive ? 'text-[#C5A059]' : 'text-white/50'} />
-                <span>{item.label}</span>
-                {isActive && <ChevronRight size={14} className="ml-auto text-[#C5A059]" />}
+                <Icon
+                  size={17}
+                  className={`shrink-0 ${isActive ? 'text-[#C69B45]' : 'text-white/55'}`}
+                />
+                {!collapsed && (
+                  <>
+                    <span className="truncate">{item.label}</span>
+                    {isActive && <ChevronRight size={14} className="ml-auto text-[#C69B45] shrink-0" />}
+                  </>
+                )}
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Admin info & Actions */}
-        <div className="p-4 border-t border-[#C5A059]/20 bg-[#12080A]">
-          <div className="flex items-center gap-3 mb-3 p-2 rounded-xl bg-white/5 border border-white/5">
-            <Avatar className="w-9 h-9">
-              <AvatarFallback className="bg-gradient-to-br from-[#C5A059] to-[#8C6D2D] text-black font-bold text-xs">
+        {/* Bottom Profile & Actions */}
+        <div className="p-3 border-t border-[#C69B45]/15 bg-[#140A0D] space-y-2.5">
+          <div
+            className={`flex items-center rounded-xl bg-white/5 border border-white/10 ${
+              collapsed ? 'justify-center p-2' : 'gap-2.5 p-2'
+            }`}
+          >
+            <Avatar className="w-8 h-8 shrink-0">
+              <AvatarFallback className="bg-gradient-to-br from-[#C69B45] to-[#8F6E2A] text-[#190D10] font-bold text-xs">
                 {user?.name?.[0]?.toUpperCase() || 'A'}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="text-white text-xs font-semibold truncate">{user?.name || 'Tarini Admin'}</p>
-              <p className="text-white/40 text-[10.5px] truncate">{user?.email || 'admin@tarini.com'}</p>
-            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-white text-xs font-medium truncate">
+                  {user?.name || 'Tarini Admin'}
+                </p>
+                <p className="text-white/45 text-[10.5px] truncate">
+                  {user?.email || 'admin@tarini.com'}
+                </p>
+              </div>
+            )}
           </div>
 
-          <div className="flex gap-2">
+          <div className={`flex ${collapsed ? 'flex-col gap-1.5' : 'gap-2'}`}>
             <Button
               asChild
               variant="ghost"
               size="sm"
-              className="flex-1 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-[11px] h-8"
+              title="Open Storefront"
+              className="flex-1 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-[11px] h-8 px-2"
             >
               <Link to="/">
-                <ExternalLink size={12} /> Store
+                <ExternalLink size={13} />
+                {!collapsed && <span>Store</span>}
               </Link>
             </Button>
             <Button
@@ -149,32 +209,53 @@ export default function AdminLayout() {
               variant="ghost"
               size="sm"
               onClick={handleLogout}
-              className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-[11px] h-8"
+              title="Sign Out"
+              className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-300 hover:text-red-200 text-[11px] h-8 px-2"
             >
-              <LogOut size={12} /> Logout
+              <LogOut size={13} />
+              {!collapsed && <span>Logout</span>}
             </Button>
           </div>
         </div>
       </aside>
 
-      {/* ── Main Workspace ─────────────────────────────────────────────── */}
+      {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header */}
-        <header className="bg-white border-b border-[#E8DED1] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 shadow-xs">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        {/* Top Bar */}
+        <header className="bg-white border-b border-[#EAE3DB] px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 shrink-0 print:hidden">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
-              className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors shrink-0"
+              type="button"
+              className="md:hidden p-2 rounded-lg text-[#24171A] hover:bg-[#FAF8F5] transition-colors shrink-0"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation"
+              aria-label="Open navigation menu"
             >
               <Menu size={20} />
             </button>
+
+            {collapsed && (
+              <button
+                type="button"
+                className="hidden md:inline-flex p-2 rounded-lg text-[#24171A] hover:bg-[#FAF8F5] transition-colors shrink-0"
+                onClick={() => setCollapsed(false)}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+              >
+                <PanelLeftOpen size={18} />
+              </button>
+            )}
+
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-lg font-serif font-semibold text-gray-900 tracking-wide truncate">
+              <p className="text-sm sm:text-base font-serif font-medium text-[#24171A] tracking-tight truncate">
                 {currentPage}
-              </h1>
-              <p className="text-[11px] text-[#756A63] hidden sm:block">
-                {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              </p>
+              <p className="text-[11px] text-[#777078] hidden sm:block truncate">
+                {new Date().toLocaleDateString('en-IN', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
               </p>
             </div>
           </div>
@@ -184,7 +265,7 @@ export default function AdminLayout() {
             <Button
               asChild
               size="sm"
-              className="bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] hover:text-[#F3E7C4] text-xs font-semibold tracking-wider uppercase"
+              className="bg-[#190D10] hover:bg-[#2E181E] text-[#E8D7B5] text-xs font-medium h-9 px-3 rounded-xl"
             >
               <Link to="/admin/products/new">
                 <PlusCircle size={14} />
@@ -196,19 +277,19 @@ export default function AdminLayout() {
               asChild
               variant="outline"
               size="sm"
-              className="bg-[#FAF7F2] hover:bg-[#F3EDE4] text-[#1F1517] border-[#DED3C4] text-xs font-medium"
-              title="Return to Storefront"
+              className="bg-[#FAF8F5] hover:bg-[#F3EDE3] text-[#24171A] border-[#EAE3DB] text-xs font-medium h-9 px-3 rounded-xl"
+              title="Open Tarini Storefront"
             >
               <Link to="/">
-                <ExternalLink size={13} className="text-[#C5A059]" />
-                <span className="hidden md:inline">View Store</span>
+                <ExternalLink size={13} className="text-[#C69B45]" />
+                <span className="hidden sm:inline">View Store</span>
               </Link>
             </Button>
           </div>
         </header>
 
-        {/* Dynamic Page Outlet */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 lg:p-8 bg-[#FAF8F5]">
+        {/* Scrollable Outlet */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 lg:p-8 bg-[#FAF8F5] print:p-0 print:bg-white">
           <Outlet />
         </main>
       </div>

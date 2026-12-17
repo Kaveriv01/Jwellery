@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Star, Check, X, Trash2, ShieldCheck, MessageSquare, AlertTriangle } from 'lucide-react';
+import { Star, Check, X, Trash2, ShieldCheck, MessageSquare, AlertTriangle, Search } from 'lucide-react';
 import { reviewService } from '../../services/otherServices';
 import { formatDate, getErrorMessage } from '../../lib/utils';
 import { toast } from 'sonner';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -22,13 +24,22 @@ import {
 export default function AdminReviews() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const limit = 10;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-reviews', status, page],
-    queryFn: () => reviewService.getAllReviews({ status: status || undefined, page, limit }).then((r) => r.data),
+    queryKey: ['admin-reviews', status, search, page],
+    queryFn: () =>
+      reviewService
+        .getAllReviews({
+          status: status || undefined,
+          search: search.trim() || undefined,
+          page,
+          limit,
+        })
+        .then((r) => r.data),
     keepPreviousData: true,
   });
 
@@ -68,33 +79,39 @@ export default function AdminReviews() {
       case 'rejected':
         return <Badge variant="destructive">Rejected</Badge>;
       default:
-        return <Badge variant="warning">Pending Moderation</Badge>;
+        return <Badge variant="warning">Pending</Badge>;
     }
   };
 
   return (
     <>
-      <Helmet><title>Client Testimonials Moderation — Tarini Admin</title></Helmet>
+      <Helmet><title>Reviews — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Title */}
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
-              Customer Reviews
-            </h1>
-            <Badge variant="gold" className="text-[10px]">
-              {totalCount} Reviews
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-[#756A63] mt-1">
-            Approve or reject customer product reviews.
-          </p>
-        </div>
+        <AdminPageHeader
+          title="Customer Reviews"
+          subtitle="Approve, reject, or moderate customer reviews across all jewellery products."
+          badge={`${totalCount} Reviews`}
+          breadcrumbs={[
+            { label: 'Dashboard', href: '/admin' },
+            { label: 'Reviews' },
+          ]}
+        />
 
         {/* Toolbar Card */}
-        <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
+        <Card className="border border-[#EAE3DB] bg-white rounded-2xl p-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777078]" />
+              <Input
+                type="text"
+                placeholder="Search reviews by title or comment..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                className="pl-9 h-10 bg-[#FAF8F5] border-[#EAE3DB] text-xs text-[#24171A] rounded-xl focus-visible:ring-[#C69B45]"
+              />
+            </div>
+
             <div className="w-full sm:w-52">
               <Select
                 value={status || '__all__'}
@@ -103,7 +120,7 @@ export default function AdminReviews() {
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="bg-gray-50/50">
+                <SelectTrigger className="h-10 bg-[#FAF8F5] border-[#EAE3DB] text-xs rounded-xl">
                   <SelectValue placeholder="All Reviews" />
                 </SelectTrigger>
                 <SelectContent>
@@ -118,7 +135,7 @@ export default function AdminReviews() {
         </Card>
 
         {/* Reviews List */}
-        <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs">
+        <Card className="border border-[#EAE3DB] bg-white rounded-2xl overflow-hidden shadow-xs">
           {isLoading ? (
             <div className="p-8 space-y-4">
               {[...Array(3)].map((_, i) => (
@@ -127,27 +144,37 @@ export default function AdminReviews() {
             </div>
           ) : reviews.length === 0 ? (
             <div className="p-12 sm:p-16 text-center">
-              <MessageSquare size={40} className="text-[#C5A059]/40 mx-auto mb-3" />
-              <p className="text-gray-900 font-medium text-sm">No client feedback found</p>
+              <MessageSquare size={40} className="text-[#C69B45]/40 mx-auto mb-3" />
+              <p className="text-[#24171A] font-medium text-sm">No reviews found</p>
+              <p className="text-xs text-[#777078] mt-1 font-light">
+                Try adjusting your search query or status filter.
+              </p>
             </div>
           ) : (
             <>
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-[#EAE3DB]">
                 {reviews.map((r) => (
-                  <div key={r._id} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-start justify-between gap-4 hover:bg-amber-50/15 transition-colors">
+                  <div
+                    key={r._id}
+                    className="p-4 sm:p-5 flex flex-col md:flex-row md:items-start justify-between gap-4 hover:bg-[#FAF8F5]/60 transition-colors"
+                  >
                     <div className="flex items-start gap-3.5 min-w-0">
-                      <Avatar className="w-10 h-10 rounded-full border border-[#DED3C4] flex-shrink-0">
-                        <AvatarFallback className="bg-amber-50 text-[#8C6D2D] font-bold text-xs">
-                          {r.user?.name?.[0] || 'P'}
+                      <Avatar className="w-10 h-10 rounded-full border border-[#EAE3DB] shrink-0">
+                        <AvatarFallback className="bg-[#190D10] text-[#E8D7B5] font-bold text-xs">
+                          {r.user?.name?.[0]?.toUpperCase() || 'C'}
                         </AvatarFallback>
                       </Avatar>
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-gray-900 text-xs">{r.user?.name || 'Customer'}</span>
-                          {r.user?.email && <span className="text-[10px] text-[#756A63] font-light">({r.user.email})</span>}
-                          <span className="text-[10px] text-gray-300">•</span>
-                          <span className="text-xs text-[#8C6D2D] font-medium">
-                            {r.product?.name}
+                          <span className="font-semibold text-[#24171A] text-xs">
+                            {r.user?.name || 'Customer'}
+                          </span>
+                          {r.user?.email && (
+                            <span className="text-[11px] text-[#777078] font-light">({r.user.email})</span>
+                          )}
+                          <span className="text-[10px] text-[#EAE3DB]">•</span>
+                          <span className="text-xs text-[#9A742B] font-medium">
+                            {r.product?.name || 'Product'}
                           </span>
                           {r.isVerifiedPurchase && (
                             <Badge variant="gold" className="text-[9px] gap-1 px-1.5 py-0">
@@ -162,24 +189,26 @@ export default function AdminReviews() {
                             <Star
                               key={i}
                               size={12}
-                              fill={i < r.rating ? "#C5A059" : "none"}
-                              className={i < r.rating ? "text-[#C5A059]" : "text-gray-300"}
+                              fill={i < r.rating ? '#C69B45' : 'none'}
+                              className={i < r.rating ? 'text-[#C69B45]' : 'text-gray-300'}
                             />
                           ))}
-                          <span className="text-xs font-semibold text-gray-900 ml-1">{r.title}</span>
+                          {r.title && (
+                            <span className="text-xs font-semibold text-[#24171A] ml-1">{r.title}</span>
+                          )}
                         </div>
 
-                        <p className="text-xs text-[#756A63] font-light leading-relaxed max-w-2xl">
-                          "{r.comment}"
+                        <p className="text-xs text-[#24171A]/85 leading-relaxed max-w-2xl">
+                          &ldquo;{r.comment}&rdquo;
                         </p>
 
-                        <p className="text-[10px] text-gray-400 font-light">
+                        <p className="text-[11px] text-[#777078] font-light">
                           Submitted on {formatDate(r.createdAt)}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap md:flex-col items-center md:items-end justify-between md:justify-center gap-2 flex-shrink-0">
+                    <div className="flex flex-wrap md:flex-col items-center md:items-end justify-between md:justify-center gap-2 shrink-0">
                       {getStatusBadge(r.status)}
                       <div className="flex items-center gap-1 mt-1">
                         {r.status !== 'approved' && (
@@ -189,7 +218,7 @@ export default function AdminReviews() {
                             size="sm"
                             disabled={updateStatusMutation.isPending}
                             onClick={() => updateStatusMutation.mutate({ id: r._id, status: 'approved' })}
-                            className="text-emerald-700 hover:bg-emerald-50 text-xs h-7 px-2"
+                            className="text-emerald-700 hover:bg-emerald-50 text-xs h-8 px-2.5"
                           >
                             <Check size={13} className="mr-1" /> Approve
                           </Button>
@@ -201,7 +230,7 @@ export default function AdminReviews() {
                             size="sm"
                             disabled={updateStatusMutation.isPending}
                             onClick={() => updateStatusMutation.mutate({ id: r._id, status: 'rejected' })}
-                            className="text-red-700 hover:bg-red-50 text-xs h-7 px-2"
+                            className="text-red-700 hover:bg-red-50 text-xs h-8 px-2.5"
                           >
                             <X size={13} className="mr-1" /> Reject
                           </Button>
@@ -224,17 +253,17 @@ export default function AdminReviews() {
 
               {/* Pagination */}
               {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[#DED3C4]/60 px-4 sm:px-6 py-3.5 bg-gray-50/50">
+                <div className="flex items-center justify-between border-t border-[#EAE3DB] px-4 sm:px-6 py-3.5 bg-[#FAF8F5]/60">
                   <Button
                     variant="outline"
                     size="sm"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="text-xs"
+                    className="text-xs border-[#EAE3DB]"
                   >
                     Previous
                   </Button>
-                  <span className="text-xs text-[#756A63] font-medium">
+                  <span className="text-xs text-[#777078] font-medium">
                     Page {page} of {pagination.totalPages}
                   </span>
                   <Button
@@ -242,7 +271,7 @@ export default function AdminReviews() {
                     size="sm"
                     disabled={page >= pagination.totalPages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="text-xs"
+                    className="text-xs border-[#EAE3DB]"
                   >
                     Next
                   </Button>
@@ -255,21 +284,31 @@ export default function AdminReviews() {
 
       {/* Delete Review Dialog */}
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deleteMutation.isPending) setDeleteTarget(null); }}>
-        <DialogContent className="w-[92vw] sm:max-w-md rounded-2xl">
+        <DialogContent className="w-[92vw] sm:max-w-md rounded-2xl bg-[#190D10] text-white border-[#C69B45]/20">
           <DialogHeader>
             <div className="flex items-center gap-2 text-red-400">
               <AlertTriangle size={18} />
-              <DialogTitle>Delete Testimonial</DialogTitle>
+              <DialogTitle>Delete Review</DialogTitle>
             </div>
-            <DialogDescription className="pt-2 text-xs text-[#D8CCC2]">
-              Permanently delete this client testimonial and recalculate product ratings?
+            <DialogDescription className="pt-2 text-xs text-[#E8D7B5]/80">
+              Permanently delete this customer review and recalculate product ratings?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 pt-2">
-            <Button type="button" variant="outline" disabled={deleteMutation.isPending} onClick={() => setDeleteTarget(null)} className="border-white/20 text-white hover:bg-white/10 text-xs">
+            <Button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => setDeleteTarget(null)}
+              className="bg-white/10 border border-white/20 text-white hover:bg-white/20 text-xs"
+            >
               Cancel
             </Button>
-            <Button type="button" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(deleteTarget._id)} className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+            <Button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate(deleteTarget._id)}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+            >
               {deleteMutation.isPending ? 'Deleting...' : 'Delete Permanently'}
             </Button>
           </DialogFooter>

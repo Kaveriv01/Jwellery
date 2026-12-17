@@ -119,6 +119,11 @@ exports.getAllReviews = async (req, res, next) => {
     const skip = (page - 1) * limit;
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
+    if (req.query.search && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ comment: regex }, { title: regex }];
+    }
 
     const [reviews, total] = await Promise.all([
       Review.find(filter)

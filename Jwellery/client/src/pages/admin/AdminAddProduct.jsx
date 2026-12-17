@@ -10,6 +10,7 @@ import { productService } from '../../services/productService';
 import { categoryService } from '../../services/otherServices';
 import { MATERIAL_OPTIONS, GENDER_OPTIONS, OCCASION_OPTIONS } from '../../constants';
 import { getErrorMessage } from '../../lib/utils';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,8 +110,22 @@ export default function AdminAddProduct() {
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    setImageFiles((prev) => [...prev, ...files].slice(0, 6));
-    const newPreviews = files.map((file) => URL.createObjectURL(file));
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const validFiles = [];
+    for (const file of files) {
+      if (!allowed.includes(file.type)) {
+        toast.error(`${file.name}: Only JPEG, PNG, or WebP images are allowed.`);
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error(`${file.name}: Image must be under 5MB.`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+    if (!validFiles.length) return;
+    setImageFiles((prev) => [...prev, ...validFiles].slice(0, 6));
+    const newPreviews = validFiles.map((file) => URL.createObjectURL(file));
     setPreviews((prev) => [...prev, ...newPreviews].slice(0, 6));
   };
 
@@ -144,25 +159,21 @@ export default function AdminAddProduct() {
       <Helmet><title>Add New Jewellery Piece — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-4xl mx-auto">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/admin/products')}
-          className="text-xs text-[#756A63] hover:text-black gap-1.5 -ml-2"
-        >
-          <ArrowLeft size={14} /> Back to Products
-        </Button>
-
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-normal tracking-wide">
-              Add Product
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-[#756A63] mt-1">
-            Enter product details, pricing, material specs, and photos.
-          </p>
-        </div>
+        <AdminPageHeader
+          title="Add Product"
+          subtitle="Enter product details, pricing, material specs, and images."
+          breadcrumbs={[{ label: 'Products', to: '/admin/products' }, { label: 'Add Product' }]}
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/admin/products')}
+              className="border-[#EAE3DB] bg-white hover:bg-[#FAF8F5] text-xs h-9 px-3 rounded-xl gap-1.5"
+            >
+              <ArrowLeft size={14} /> Back to Products
+            </Button>
+          }
+        />
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* General Information */}
@@ -423,8 +434,8 @@ export default function AdminAddProduct() {
           {/* Visual Photography */}
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-4">
-              <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Photography & Lookbook Visuals
+              <CardTitle className="font-serif text-lg text-[#24171A] font-normal">
+                Product Images
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 space-y-4">
@@ -481,8 +492,8 @@ export default function AdminAddProduct() {
           {/* Merchandising Badges */}
           <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs">
             <CardHeader className="p-0 mb-4">
-              <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                Merchandising Badges
+              <CardTitle className="font-serif text-lg text-[#24171A] font-normal">
+                Storefront Visibility
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 flex flex-wrap gap-6 text-xs">

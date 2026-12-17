@@ -111,28 +111,95 @@ exports.markNotificationsRead = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// ── Admin: Get All Users ───────────────────────────────────────────────────────
+// ── Admin: Get All Users (with real order count & total spending) ──────────────
 exports.getAllUsers = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
     const skip = (page - 1) * limit;
     const filter = { role: 'user' };
-    if (req.query.search) {
-      filter.$or = [
-        { name: { $regex: req.query.search, $options: 'i' } },
-        { email: { $regex: req.query.search, $options: 'i' } },
-      ];
+    if (req.query.search && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
     }
-    if (req.query.isActive !== undefined) filter.isActive = req.query.isActive === 'true';
+    if (req.query.isActive !== undefined && req.query.isActive !== '') {
+      filter.isActive = req.query.isActive === 'true';
+    }
 
-    const [users, total] = await Promise.all([
+    const [rawUsers, total] = await Promise.all([
       User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       User.countDocuments(filter),
     ]);
 
-    res.status(200).json({ success: true, users, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
-  } catch (error) { next(error); }
+    const userIds = rawUsers.map((u) => u._id);
+    const orderStats = userIds.length
+      ? await Order.aggregate([
+          { $match: { user: { $in: userIds } } },
+          {
+            $group: {
+              _id: '$user',
+              ordersCount: { $sum: 1 },
+              totalSpent: {
+                $sum: {
+                  $cond: [{ $ne: ['$status', 'cancelled'] }, '$totalPrice', 0],
+                },
+              },
+              lastOrderDate: { $max: '$createdAt' },
+            },
+          },
+        ])
+      : [];
+
+    const statsMap = new Map(orderStats.map((s) => [s._id.toString(), s]));
+    const users = rawUsers.map((u) => {
+      const stats = statsMap.get(u._id.toString());
+      return {
+        ...u,
+        ordersCount: stats?.ordersCount || 0,
+        totalSpent: stats?.totalSpent || 0,
+        lastOrderDate: stats?.lastOrderDate || null,
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      users,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ── Admin: Get Single Customer Details & Order History ─────────────────────────
+exports.getUserDetails = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id).select('-password -__v').lean();
+    if (!user) return res.status(404).json({ success: false, message: 'Customer not found.' });
+
+    const [orders, addresses] = await Promise.all([
+      Order.find({ user: user._id })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .select('orderNumber totalPrice status paymentStatus paymentMethod items createdAt')
+        .lean(),
+      Address.find({ user: user._id }).sort({ isDefault: -1 }).lean(),
+    ]);
+
+    const totalSpent = orders
+      .filter((o) => o.status !== 'cancelled')
+      .reduce((sum, o) => sum + (o.totalPrice || 0), 0);
+
+    res.status(200).json({
+      success: true,
+      customer: { ...user, ordersCount: orders.length, totalSpent },
+      orders,
+      addresses,
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // ── Admin: Deactivate / Activate User ─────────────────────────────────────────

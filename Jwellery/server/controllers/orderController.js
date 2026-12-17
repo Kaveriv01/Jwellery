@@ -318,13 +318,29 @@ exports.getAllOrders = async (req, res, next) => {
     if (req.query.status) filter.status = req.query.status;
     if (req.query.paymentStatus) filter.paymentStatus = req.query.paymentStatus;
     if (req.query.paymentMethod) filter.paymentMethod = req.query.paymentMethod;
-    if (req.query.search) {
-      filter.orderNumber = { $regex: req.query.search, $options: 'i' };
+    if (req.query.startDate || req.query.endDate) {
+      filter.createdAt = {};
+      if (req.query.startDate) filter.createdAt.$gte = new Date(req.query.startDate);
+      if (req.query.endDate) {
+        const end = new Date(req.query.endDate);
+        end.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = end;
+      }
+    }
+    if (req.query.search && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [
+        { orderNumber: regex },
+        { 'shippingAddress.fullName': regex },
+        { 'shippingAddress.phone': regex },
+      ];
     }
 
     const [orders, total] = await Promise.all([
       Order.find(filter)
         .populate('user', 'name email phone')
+        .populate('items.product', 'name slug')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)

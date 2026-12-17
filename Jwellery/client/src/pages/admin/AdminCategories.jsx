@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Trash2, Edit2, Upload, FolderOpen, AlertTriangle } from 'lucide-react';
+import { Trash2, Edit2, Upload, FolderOpen, AlertTriangle, Search } from 'lucide-react';
 import { categoryService } from '../../services/otherServices';
 import { getErrorMessage } from '../../lib/utils';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +30,8 @@ export default function AdminCategories() {
   const [imageUrl, setImageUrl] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [filePreview, setFilePreview] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-categories'],
@@ -35,6 +39,16 @@ export default function AdminCategories() {
   });
 
   const categories = data?.categories || [];
+  const filteredCategories = categories.filter((cat) => {
+    const matchesSearch =
+      !search.trim() ||
+      cat.name?.toLowerCase().includes(search.trim().toLowerCase()) ||
+      cat.description?.toLowerCase().includes(search.trim().toLowerCase());
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' ? cat.isActive !== false : cat.isActive === false);
+    return matchesSearch && matchesStatus;
+  });
 
   useEffect(() => {
     return () => {
@@ -65,6 +79,15 @@ export default function AdminCategories() {
       resetForm();
     },
     onError: (err) => toast.error(getErrorMessage(err) || 'Failed to update category.'),
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: (cat) => categoryService.update(cat._id, { isActive: cat.isActive === false }),
+    onSuccess: () => {
+      invalidateCategories();
+      toast.success('Category status updated.');
+    },
+    onError: (err) => toast.error(getErrorMessage(err) || 'Failed to update status.'),
   });
 
   const deleteMutation = useMutation({
@@ -130,34 +153,53 @@ export default function AdminCategories() {
 
   return (
     <>
-      <Helmet><title>Collections & Categories — Tarini Admin</title></Helmet>
+      <Helmet><title>Categories — Tarini Admin</title></Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Title */}
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl text-gray-900 font-light tracking-wide">
-              Jewellery Collections & Categories
-            </h1>
-            <Badge variant="gold" className="text-[10px]">
-              {categories.length} Collections
-            </Badge>
+        <AdminPageHeader
+          title="Categories"
+          subtitle="Organize jewellery categories, descriptions, images, and visibility."
+          badge={`${categories.length} Categories`}
+          breadcrumbs={[{ label: 'Categories' }]}
+        />
+
+        {/* Search & Filter Bar */}
+        <Card className="border border-[#EAE3DB] bg-white rounded-2xl p-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div className="relative w-full sm:max-w-sm">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777078]" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search categories..."
+                className="pl-9 h-10 bg-[#FAF8F5]/60 border-[#EAE3DB] text-xs rounded-xl"
+              />
+            </div>
+            <div className="w-full sm:w-44">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="bg-[#FAF8F5]/60">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="active">Active Only</SelectItem>
+                  <SelectItem value="inactive">Inactive Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-[#756A63] mt-1 font-light">
-            Manage high-jewellery curation taxonomies, lookbooks, and category imagery.
-          </p>
-        </div>
+        </Card>
 
         {/* 2-Column Layout: Form on Left, Category Grid on Right */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Form Card */}
-          <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-4 sm:p-6 shadow-xs h-fit">
+          <Card className="border border-[#EAE3DB] bg-white rounded-2xl p-4 sm:p-6 shadow-xs h-fit">
             <CardHeader className="p-0 mb-4">
-              <CardTitle className="font-serif text-lg text-gray-900 font-normal">
-                {editingCategory ? 'Edit Collection' : 'Create New Collection'}
+              <CardTitle className="font-serif text-lg text-[#24171A] font-normal">
+                {editingCategory ? 'Edit Category' : 'Add Category'}
               </CardTitle>
-              <CardDescription className="text-xs text-[#756A63]">
-                Define display names, descriptions, and feature lookbook visuals.
+              <CardDescription className="text-xs text-[#777078]">
+                Set category name, description, and image.
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -227,7 +269,7 @@ export default function AdminCategories() {
                   disabled={createMutation.isPending || updateMutation.isPending}
                   className="flex-1 bg-[#1F1517] hover:bg-[#2B0E14] text-[#C5A059] font-semibold text-xs tracking-wider uppercase h-10 rounded-xl cursor-pointer"
                 >
-                  {editingCategory ? 'Update Collection' : '+ Save Collection'}
+                  {editingCategory ? 'Save Category' : '+ Add Category'}
                 </Button>
                 {editingCategory && (
                   <Button
@@ -245,41 +287,56 @@ export default function AdminCategories() {
 
           {/* Existing Categories Cards on Right */}
           <div className="lg:col-span-2 space-y-4">
-            <h2 className="font-serif text-lg text-gray-900 font-normal">Active Collections</h2>
+            <h2 className="font-serif text-lg text-[#24171A] font-normal">
+              Categories ({filteredCategories.length})
+            </h2>
             {isLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="skeleton h-56 rounded-2xl animate-pulse" />
                 ))}
               </div>
-            ) : categories.length === 0 ? (
-              <Card className="border border-[#DED3C4]/60 bg-white rounded-2xl p-12 text-center">
-                <FolderOpen size={36} className="text-[#C5A059]/40 mx-auto mb-2" />
-                <p className="text-sm font-medium text-gray-900">No collections created yet</p>
+            ) : filteredCategories.length === 0 ? (
+              <Card className="border border-[#EAE3DB] bg-white rounded-2xl p-12 text-center">
+                <FolderOpen size={36} className="text-[#C69B45]/50 mx-auto mb-2" />
+                <p className="text-sm font-medium text-[#24171A]">No matching categories found</p>
               </Card>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {categories.map((cat) => (
-                  <Card key={cat._id} className="border border-[#DED3C4]/60 bg-white rounded-2xl overflow-hidden shadow-xs hover:border-[#C5A059]/60 transition-all group flex flex-col justify-between">
+                {filteredCategories.map((cat) => (
+                  <Card key={cat._id} className="border border-[#EAE3DB] bg-white rounded-2xl overflow-hidden shadow-xs hover:border-[#C69B45]/60 transition-all group flex flex-col justify-between">
                     <div className="relative h-40 overflow-hidden bg-gray-100">
                       <img
                         src={cat.image?.url || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=500'}
                         alt={cat.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+                      <div className="absolute top-2.5 right-2.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleStatusMutation.mutate(cat)}
+                          disabled={toggleStatusMutation.isPending}
+                          className="cursor-pointer"
+                          title="Toggle active status"
+                        >
+                          <Badge variant={cat.isActive === false ? 'destructive' : 'success'} className="text-[10px]">
+                            {cat.isActive === false ? 'Inactive' : 'Active'}
+                          </Badge>
+                        </button>
+                      </div>
                       <div className="absolute bottom-3 left-3 right-3 text-white">
-                        <p className="font-serif text-lg font-light">{cat.name}</p>
-                        <p className="text-[10px] text-white/70 font-mono">/category/{cat.slug}</p>
+                        <p className="font-serif text-lg font-normal">{cat.name}</p>
+                        <p className="text-[10px] text-white/75 font-mono">/category/{cat.slug}</p>
                       </div>
                     </div>
                     <CardContent className="p-4 space-y-2">
-                      <p className="text-xs text-[#756A63] line-clamp-2 font-light">
-                        {cat.description || 'Curated luxury collection crafted in hallmarked gold.'}
+                      <p className="text-xs text-[#777078] line-clamp-2">
+                        {cat.description || 'Handcrafted gold and diamond jewellery collection.'}
                       </p>
-                      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                        <Badge variant="gold" className="text-[9px]">
-                          {cat.productCount ?? 0} Pieces
+                      <div className="flex items-center justify-between pt-2 border-t border-[#EAE3DB]">
+                        <Badge variant="gold" className="text-[10px]">
+                          {cat.productCount ?? 0} Products
                         </Badge>
                         <div className="flex items-center gap-1">
                           <Button
@@ -328,10 +385,9 @@ export default function AdminCategories() {
           <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
-              variant="outline"
               disabled={deleteMutation.isPending}
               onClick={() => setDeleteTarget(null)}
-              className="border-white/20 text-white hover:bg-white/10 text-xs"
+              className="bg-white/10 border border-white/20 text-white hover:bg-white/20 text-xs"
             >
               Cancel
             </Button>
