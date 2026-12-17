@@ -15,6 +15,27 @@ const {
   sendWelcomeEmail,
 } = require('../services/emailService');
 
+const hasEmailConfig = () => {
+  const { EMAIL_HOST, EMAIL_USER, EMAIL_PASS } = process.env;
+  return Boolean(
+    EMAIL_HOST &&
+      EMAIL_USER &&
+      EMAIL_PASS &&
+      !EMAIL_USER.includes('your_email') &&
+      !EMAIL_PASS.includes('your_gmail')
+  );
+};
+
+const formatAuthUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  avatar: user.avatar,
+  role: user.role,
+  isEmailVerified: user.isEmailVerified,
+});
+
 // ── Register ───────────────────────────────────────────────────────────────────
 exports.register = async (req, res, next) => {
   try {
@@ -25,24 +46,53 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email already registered.' });
     }
 
-    const user = await User.create({ name, email, password, phone, isEmailVerified: false });
+    const emailEnabled = hasEmailConfig();
+    const user = await User.create({
+      name,
+      email,
+      password,
+      phone,
+      isEmailVerified: !emailEnabled,
+    });
 
     // Create empty cart and wishlist for new user
     await Cart.create({ user: user._id, items: [] });
     await Wishlist.create({ user: user._id, items: [] });
 
-    // Generate static OTP (123456)
-    const otp = user.generateOTP();
+    if (emailEnabled) {
+      const otp = user.generateOTP();
+      await user.save({ validateBeforeSave: false });
+
+      try {
+        await sendOTPEmail(user, otp);
+        return res.status(201).json({
+          success: true,
+          requiresVerification: true,
+          userId: user._id,
+          message: 'Account created. Please enter the verification code sent to your email.',
+        });
+      } catch (mailErr) {
+        console.error('Failed to send OTP email, falling back to verified account:', mailErr.message);
+        user.isEmailVerified = true;
+        user.otp = undefined;
+        user.otpExpire = undefined;
+      }
+    }
+
+    const accessToken = generateAccessToken(user._id, user.role);
+    const refreshToken = generateRefreshToken(user._id);
+    user.lastLogin = Date.now();
+    user.refreshToken = refreshToken;
     await user.save({ validateBeforeSave: false });
 
-    // Send OTP email (async, non-blocking) - disabled for now since it's static
-    // sendOTPEmail(user, otp).catch(() => {});
+    setTokenCookies(res, accessToken, refreshToken);
 
     res.status(201).json({
       success: true,
-      requiresVerification: true,
-      userId: user._id,
-      message: 'Registration successful! Please enter verification code 123456.',
+      requiresVerification: false,
+      message: 'Account created successfully.',
+      user: formatAuthUser(user),
+      accessToken,
     });
   } catch (error) {
     next(error);
@@ -53,16 +103,27 @@ exports.register = async (req, res, next) => {
 exports.verifyOTP = async (req, res, next) => {
   try {
     const { userId, otp } = req.body;
-
-    // Static OTP override
-    if (otp !== '123456') {
-      return res.status(400).json({ success: false, message: 'Invalid OTP. Use 123456.' });
+    const cleanOtp = String(otp || '').trim();
+    if (!cleanOtp) {
+      return res.status(400).json({ success: false, message: 'Verification code is required.' });
     }
 
     const user = await User.findById(userId).select('+otp +otpExpire');
 
     if (!user) {
-      return res.status(400).json({ success: false, message: 'Invalid or expired OTP.' });
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code.' });
+    }
+
+    const hashedOtp = crypto.createHash('sha256').update(cleanOtp).digest('hex');
+    const matchesStored =
+      Boolean(user.otp) &&
+      user.otp === hashedOtp &&
+      Boolean(user.otpExpire) &&
+      user.otpExpire > Date.now();
+    const matchesNoSmtpFallback = !hasEmailConfig() && cleanOtp === '123456';
+
+    if (!matchesStored && !matchesNoSmtpFallback) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code.' });
     }
 
     user.isEmailVerified = true;
@@ -72,7 +133,7 @@ exports.verifyOTP = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Email verified successfully! Please log in.',
+      message: 'Email verified successfully! Please sign in.',
     });
   } catch (error) {
     next(error);
@@ -90,13 +151,22 @@ exports.resendOTP = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email is already verified.' });
     }
 
+    if (!hasEmailConfig()) {
+      user.isEmailVerified = true;
+      user.otp = undefined;
+      user.otpExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+      return res.status(200).json({
+        success: true,
+        message: 'Email verification is skipped when SMTP is unconfigured. You can sign in directly.',
+      });
+    }
+
     const otp = user.generateOTP();
     await user.save({ validateBeforeSave: false });
-    
-    // Send OTP email (async, non-blocking) - disabled for static OTP
-    // sendOTPEmail(user, otp).catch(() => {});
+    await sendOTPEmail(user, otp);
 
-    res.status(200).json({ success: true, message: 'OTP reset to 123456.' });
+    res.status(200).json({ success: true, message: 'A new verification code has been sent to your email.' });
   } catch (error) {
     next(error);
   }

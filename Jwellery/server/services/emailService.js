@@ -1,7 +1,7 @@
 const transporter = require('../config/nodemailer');
 
-const FROM = process.env.EMAIL_FROM || 'Jwellery <noreply@jwellery.com>';
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const FROM = process.env.EMAIL_FROM || 'Tarini <noreply@tarini.in>';
+const CLIENT_URL = process.env.CLIENT_URL || 'https://tarini.vercel.app';
 
 /**
  * Generic sendEmail helper.
@@ -45,13 +45,13 @@ const emailWrapper = (content) => `
 <body>
   <div class="container">
     <div class="header">
-      <h1>💎 JWELLERY</h1>
-      <p>Luxury Jewelry & Gemstones</p>
+      <h1>TARINI</h1>
+      <p>Fine Jewellery</p>
     </div>
     <div class="body">${content}</div>
     <div class="footer">
-      <p>© ${new Date().getFullYear()} Jwellery. All rights reserved.</p>
-      <p>Questions? <a href="mailto:support@jwellery.com" style="color:#c9a84c;">support@jwellery.com</a></p>
+      <p>© ${new Date().getFullYear()} Tarini. All rights reserved.</p>
+      <p>Questions? <a href="mailto:support@tarini.in" style="color:#c9a84c;">support@tarini.in</a></p>
     </div>
   </div>
 </body>
@@ -65,12 +65,12 @@ const emailWrapper = (content) => `
 exports.sendOTPEmail = async (user, otp) => {
   await sendEmail({
     to: user.email,
-    subject: 'Verify Your Email — Jwellery',
+    subject: 'Verify Your Email — Tarini',
     html: emailWrapper(`
-      <h2>Hello, ${user.name}! 👋</h2>
-      <p>Use the OTP below to verify your email address. This OTP is valid for <strong>10 minutes</strong>.</p>
+      <h2>Hello, ${user.name}</h2>
+      <p>Use the verification code below to confirm your email address. This code is valid for <strong>10 minutes</strong>.</p>
       <div class="otp-box">
-        <p style="margin:0 0 8px; font-size:13px; color:#666; text-transform:uppercase; letter-spacing:1px;">Your OTP</p>
+        <p style="margin:0 0 8px; font-size:13px; color:#666; text-transform:uppercase; letter-spacing:1px;">Verification Code</p>
         <div class="otp">${otp}</div>
       </div>
       <p style="color:#999; font-size:13px;">If you did not create an account, please ignore this email.</p>
@@ -85,7 +85,7 @@ exports.sendPasswordResetEmail = async (user, resetToken) => {
   const resetUrl = `${CLIENT_URL}/reset-password?token=${resetToken}`;
   await sendEmail({
     to: user.email,
-    subject: 'Password Reset Request — Jwellery',
+    subject: 'Password Reset Request — Tarini',
     html: emailWrapper(`
       <h2>Password Reset Request</h2>
       <p>Hi <strong>${user.name}</strong>,</p>
@@ -115,11 +115,11 @@ exports.sendOrderConfirmationEmail = async (user, order) => {
 
   await sendEmail({
     to: user.email,
-    subject: `Order Confirmed #${order.orderNumber} — Jwellery`,
+    subject: `Order Confirmed #${order.orderNumber} — Tarini`,
     html: emailWrapper(`
-      <h2>Your order is confirmed! 🎉</h2>
+      <h2>Your order is confirmed</h2>
       <p>Hi <strong>${user.name}</strong>,</p>
-      <p>Thank you for shopping with Jwellery. Your order has been placed successfully and is being processed.</p>
+      <p>Thank you for shopping with Tarini. Your order has been placed and is being prepared.</p>
       <p><strong>Order #:</strong> ${order.orderNumber}</p>
       <table class="order-table">
         <thead>
@@ -159,7 +159,7 @@ exports.sendOrderStatusEmail = async (user, order) => {
     confirmed: 'Your order has been confirmed and is being prepared.',
     packed: 'Great news! Your order has been packed and is ready for dispatch.',
     shipped: `Your order is on its way! Tracking: ${order.trackingNumber || 'N/A'}`,
-    delivered: 'Your order has been delivered. We hope you love it! ✨',
+    delivered: 'Your order has been delivered.',
     cancelled: 'Your order has been cancelled as requested.',
     returned: 'Your return request has been initiated.',
     refunded: `Your refund of ₹${order.refundAmount?.toLocaleString('en-IN') || 'N/A'} has been processed.`,
@@ -184,10 +184,10 @@ exports.sendOrderStatusEmail = async (user, order) => {
 exports.sendWelcomeEmail = async (user) => {
   await sendEmail({
     to: user.email,
-    subject: 'Welcome to Jwellery 💎',
+    subject: 'Welcome to Tarini',
     html: emailWrapper(`
-      <h2>Welcome, ${user.name}! ✨</h2>
-      <p>We're thrilled to have you as part of the Jwellery family. Discover our exclusive collections of handcrafted, certified jewelry.</p>
+      <h2>Welcome, ${user.name}</h2>
+      <p>Thank you for creating an account with Tarini. Explore our handcrafted gold and diamond jewellery collections.</p>
       <center><a href="${CLIENT_URL}/products" class="btn">Explore Collections</a></center>
       <hr class="divider">
       <p style="color:#999; font-size:13px;">Use code <strong>WELCOME10</strong> on your first purchase for 10% off!</p>

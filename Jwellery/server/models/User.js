@@ -81,7 +81,7 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
 
 // ── Method: generate OTP ─────────────────────────────────────────────────────
 userSchema.methods.generateOTP = function () {
-  const otp = '123456';
+  const otp = crypto.randomInt(100000, 1000000).toString();
   this.otp = crypto.createHash('sha256').update(otp).digest('hex');
   this.otpExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
   return otp;
